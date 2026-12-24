@@ -5,14 +5,10 @@ import bcrypt from "bcryptjs";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { categories, households, invites, memberships, users } from "@/db/schema";
+import { invites, memberships, users } from "@/db/schema";
+import { createHouseholdFor } from "@/lib/household";
 import { createSession, destroySession } from "@/lib/auth";
 import type { ActionResult } from "@/components/client";
-
-const DEFAULT_CATEGORIES: [group: string, names: string[]][] = [
-  ["Everyday", ["Groceries", "Gas", "Dining out", "Household", "Fun money"]],
-  ["Saving", ["Emergency fund", "Vacation", "Extra debt payment"]],
-];
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(80),
@@ -64,17 +60,7 @@ export async function signup(_prev: ActionResult, formData: FormData): Promise<A
       await tx.insert(memberships).values({ userId: user.id, householdId: invite.householdId, role: "member" });
       await tx.update(invites).set({ acceptedBy: user.id, acceptedAt: new Date() }).where(eq(invites.id, invite.id));
     } else {
-      const [household] = await tx
-        .insert(households)
-        .values({ name: `${name.split(" ")[0]}'s budget`, timezone: validTimezone(parsed.data.timezone) })
-        .returning({ id: households.id });
-      await tx.insert(memberships).values({ userId: user.id, householdId: household.id, role: "owner" });
-      let sortOrder = 0;
-      await tx.insert(categories).values(
-        DEFAULT_CATEGORIES.flatMap(([groupName, names]) =>
-          names.map((n) => ({ householdId: household.id, name: n, groupName, sortOrder: sortOrder++ })),
-        ),
-      );
+      await createHouseholdFor(tx, { id: user.id, name }, validTimezone(parsed.data.timezone));
     }
     return user.id;
   });

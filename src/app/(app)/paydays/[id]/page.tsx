@@ -41,7 +41,7 @@ export default async function PaydayPage({ params }: { params: Promise<{ id: str
     db
       .select()
       .from(categories)
-      .where(and(eq(categories.householdId, ctx.householdId), eq(categories.archived, false)))
+      .where(eq(categories.householdId, ctx.householdId))
       .orderBy(asc(categories.sortOrder), asc(categories.name)),
   ]);
   const index = plans.findIndex((p) => p.id === id);
@@ -213,7 +213,10 @@ export default async function PaydayPage({ params }: { params: Promise<{ id: str
             key={plan.allocations.map((a) => `${a.categoryId}:${a.amountCents}`).join(",") + available}
             action={saveAllocations.bind(null, plan.id)}
             availableCents={available}
-            categories={cats.map((c) => ({
+            categories={cats
+              // Archived jobs stay visible only while this payday still has money in them.
+              .filter((c) => !c.archived || plan.allocations.some((a) => a.categoryId === c.id))
+              .map((c) => ({
               id: c.id,
               name: c.name,
               groupName: c.groupName,

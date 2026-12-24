@@ -28,11 +28,25 @@ export function ActionForm({
 }) {
   const [state, formAction] = useActionState(action, undefined);
   const ref = useRef<HTMLFormElement>(null);
+  const allowReset = useRef(false);
   useEffect(() => {
-    if (state?.ok && resetOnSuccess) ref.current?.reset();
+    if (state?.ok && resetOnSuccess) {
+      allowReset.current = true;
+      ref.current?.reset();
+      allowReset.current = false;
+    }
   }, [state, resetOnSuccess]);
   return (
-    <form ref={ref} action={formAction} className={className}>
+    <form
+      ref={ref}
+      action={formAction}
+      className={className}
+      // React resets a form after its action runs, even when the action
+      // returned an error. Cancel that so nobody retypes the whole form.
+      onReset={(e) => {
+        if (!allowReset.current) e.preventDefault();
+      }}
+    >
       {state?.error ? (
         <p role="alert" className="mb-4 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-medium text-red-700">
           {state.error}

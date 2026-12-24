@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, lte, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, notExists, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   allocations,
@@ -58,7 +58,7 @@ export async function syncSchedule(householdId: string, today: ISODate): Promise
 
 /**
  * Call after a bill's amount, schedule or active flag changes. Drops its
- * untouched future due dates (not paid, not skipped, amount not edited) so
+ * untouched future due dates (not paid, not skipped, not moved, amount not edited) so
  * syncSchedule rebuilds them from the new settings, then rebuilds them.
  */
 export async function resyncBill(householdId: string, billId: string, today: ISODate): Promise<void> {
@@ -70,6 +70,7 @@ export async function resyncBill(householdId: string, billId: string, today: ISO
         eq(billOccurrences.billId, billId),
         eq(billOccurrences.status, "due"),
         eq(billOccurrences.amountOverridden, false),
+        isNull(billOccurrences.paydayId), // keep bills the user moved to another payday
         gte(billOccurrences.dueDate, today),
       ),
     );
