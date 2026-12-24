@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Payday
 
-## Getting Started
+A payday-based budgeting app. Each paycheck gets a plan: the bills due before the next payday, the other jobs you give your dollars, and what is left to assign.
 
-First, run the development server:
+## Features
+
+- **Payday plans:** bills line up under the paycheck that pays them (the last payday on or before the due date). Move a bill to another payday, change one month's amount, mark bills paid, skip one.
+- **Bills and subscriptions:** weekly through yearly schedules, autopay flag, monthly and yearly cost totals.
+- **Spending money:** assign what is left to categories each payday and see what is still available in each.
+- **Transactions:** manual entry and CSV upload with column matching and duplicate detection. Imports go through `src/lib/providers/ingest.ts`, the same path a bank-sync provider (Plaid stub in `src/lib/providers/plaid.ts`) will use.
+- **Households:** invite a partner with a link; every record is scoped to a household.
+
+## Run locally
 
 ```bash
+cp .env.example .env        # point DATABASE_URL at a Postgres database
+npm install
+npm run db:migrate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploy on Railway
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+One service built from this repo plus a Postgres database. Set `DATABASE_URL=${{Postgres.DATABASE_URL}}` on the service. `npm start` applies migrations, then serves. Set `SIGNUP_CODE` to require a code at sign-up.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`npm run typecheck`, `npm run lint`, `npm test`. Conventions are in `AGENTS.md`.

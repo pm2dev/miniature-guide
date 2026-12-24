@@ -210,7 +210,6 @@ export default async function PaydayPage({ params }: { params: Promise<{ id: str
         />
         <div className="mt-2">
           <PlanForm
-            key={plan.allocations.map((a) => `${a.categoryId}:${a.amountCents}`).join(",") + available}
             action={saveAllocations.bind(null, plan.id)}
             availableCents={available}
             categories={cats
