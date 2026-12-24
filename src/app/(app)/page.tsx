@@ -8,6 +8,7 @@ import { requireContext } from "@/lib/auth";
 import { addDays, formatDate, relativeDays } from "@/lib/dates";
 import { currentPlan, getPlanWindow, nextPlan, type PaydayPlan } from "@/lib/plan";
 import { monthlyEquivalentCents } from "@/lib/schedule";
+import { AccountsSummary } from "@/components/accounts-summary";
 import { BillAmount, BillSummary, PaidToggle } from "@/components/bill-row";
 import { Card, CardHeader, LinkButton, Money, PageHeader } from "@/components/ui";
 
@@ -156,6 +157,8 @@ export default async function HomePage() {
           </Link>
         ))}
       </div>
+
+      <AccountsSummary householdId={ctx.householdId} />
     </>
   );
 }

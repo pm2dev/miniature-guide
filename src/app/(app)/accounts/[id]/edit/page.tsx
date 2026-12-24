@@ -5,9 +5,9 @@ import { accounts } from "@/db/schema";
 import { requireContext } from "@/lib/auth";
 import { ConfirmSubmit } from "@/components/client";
 import { Button, Card, PageHeader } from "@/components/ui";
-import { UUID_RE } from "../../shared";
-import { AccountForm } from "../account-form";
-import { deleteAccount, setAccountArchived, updateAccount } from "../actions";
+import { UUID_RE } from "../../../settings/shared";
+import { AccountForm } from "../../account-form";
+import { deleteAccount, setAccountArchived, updateAccount } from "../../actions";
 
 export const metadata = { title: "Edit account" };
 
@@ -23,7 +23,7 @@ export default async function EditAccountPage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <PageHeader back={{ href: "/settings/accounts", label: "Accounts" }} title="Edit account" />
+      <PageHeader back={{ href: `/accounts/${account.id}`, label: account.name }} title="Edit account" />
       <AccountForm action={updateAccount.bind(null, account.id)} account={account} />
       <Card className="mt-5 p-4 sm:p-5">
         <p className="mb-3 text-sm text-slate-600">

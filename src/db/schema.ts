@@ -38,8 +38,12 @@ export const FREQUENCIES = [
 ] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
 
-export const ACCOUNT_TYPES = ["checking", "savings", "credit", "cash"] as const;
+export const ACCOUNT_TYPES = ["checking", "savings", "cash", "credit", "loan"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+/** Which debt gets the extra money first: smallest balance, or highest interest rate. */
+export const DEBT_STRATEGIES = ["snowball", "avalanche"] as const;
+export type DebtStrategy = (typeof DEBT_STRATEGIES)[number];
 
 // ── Identity ────────────────────────────────────────────────────────────────
 
@@ -70,6 +74,9 @@ export const households = pgTable("households", {
   name: text("name").notNull(),
   /** IANA timezone, used to decide what "today" is. */
   timezone: text("timezone").notNull().default("America/New_York"),
+  debtStrategy: text("debt_strategy", { enum: DEBT_STRATEGIES }).notNull().default("snowball"),
+  /** Paid toward debt each month on top of the regular payments. */
+  debtExtraCents: integer("debt_extra_cents").notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -145,7 +152,14 @@ export const accounts = pgTable("accounts", {
   householdId: householdId(),
   name: text("name").notNull(),
   type: text("type", { enum: ACCOUNT_TYPES }).notNull().default("checking"),
+  /** Money owed is negative. Only used until the account has a balance check. */
   startingBalanceCents: integer("starting_balance_cents").notNull().default(0),
+  /** Debts only. Yearly rate in hundredths of a percent: 19.99% is 1999. */
+  aprBps: integer("apr_bps"),
+  /** Debts only. The regular monthly payment, used when no bill is linked to the debt. */
+  monthlyPaymentCents: integer("monthly_payment_cents"),
+  /** Debts only. What was first borrowed, as a positive number, to measure progress from. */
+  originalDebtCents: integer("original_debt_cents"),
   /** Where transactions come from. "plaid" is reserved for the bank-sync provider. */
   provider: text("provider", { enum: ["manual", "plaid"] }).notNull().default("manual"),
   providerItemId: text("provider_item_id"),
@@ -154,6 +168,26 @@ export const accounts = pgTable("accounts", {
   archived: boolean("archived").notNull().default(false),
   createdAt: createdAt(),
 });
+
+/**
+ * A balance the user read off their bank or statement. Transactions up to and
+ * including that date are already part of it, so later imports of older
+ * transactions do not change the balance (see src/lib/balance.ts).
+ */
+export const balanceChecks = pgTable(
+  "balance_checks",
+  {
+    id: id(),
+    householdId: householdId(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    balanceCents: integer("balance_cents").notNull(),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("balance_checks_account_date_idx").on(t.accountId, t.date)],
+);
 
 /** A spending or saving "job" for dollars: Groceries, Gas, Emergency fund. */
 export const categories = pgTable("categories", {
@@ -182,6 +216,8 @@ export const bills = pgTable("bills", {
   endDate: date("end_date", { mode: "string" }),
   autopay: boolean("autopay").notNull().default(false),
   accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+  /** The debt this bill pays down, if any. Paying the bill lowers what is owed on it. */
+  debtAccountId: uuid("debt_account_id").references(() => accounts.id, { onDelete: "set null" }),
   url: text("url"),
   notes: text("notes"),
   active: boolean("active").notNull().default(true),
@@ -267,6 +303,11 @@ export const transactions = pgTable(
     billOccurrenceId: uuid("bill_occurrence_id").references(() => billOccurrences.id, {
       onDelete: "set null",
     }),
+    /**
+     * Set on money moved between accounts and on debt payments. Both sides of
+     * a transfer share the id. These are not spending that needs a category.
+     */
+    transferId: uuid("transfer_id"),
     source: text("source", { enum: ["manual", "csv", "plaid"] }).notNull().default("manual"),
     /** Provider's transaction id (Plaid transaction_id), when there is one. */
     externalId: text("external_id"),
@@ -280,5 +321,6 @@ export const transactions = pgTable(
   (t) => [
     uniqueIndex("transactions_account_dedupe_idx").on(t.accountId, t.dedupeKey),
     index("transactions_household_date_idx").on(t.householdId, t.date),
+    index("transactions_transfer_idx").on(t.transferId),
   ],
 );

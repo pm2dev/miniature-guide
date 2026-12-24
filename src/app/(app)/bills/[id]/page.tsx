@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { and, asc, eq, gte, or } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, billOccurrences, bills } from "@/db/schema";
+import { isDebtType } from "@/lib/account-types";
 import { requireContext } from "@/lib/auth";
 import { addDays, formatDate, relativeDays } from "@/lib/dates";
 import { syncSchedule } from "@/lib/plan";
@@ -45,13 +46,17 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       .orderBy(asc(billOccurrences.dueDate))
       .limit(12),
     db
-      .select({ id: accounts.id, name: accounts.name })
+      .select({ id: accounts.id, name: accounts.name, type: accounts.type })
       .from(accounts)
       .where(
         and(
           eq(accounts.householdId, ctx.householdId),
-          // Keep the chosen account listed even if it was archived since.
-          or(eq(accounts.archived, false), bill.accountId ? eq(accounts.id, bill.accountId) : undefined),
+          // Keep the chosen accounts listed even if they were archived since.
+          or(
+            eq(accounts.archived, false),
+            bill.accountId ? eq(accounts.id, bill.accountId) : undefined,
+            bill.debtAccountId ? eq(accounts.id, bill.debtAccountId) : undefined,
+          ),
         ),
       )
       .orderBy(asc(accounts.name)),
@@ -148,7 +153,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         action={updateBill.bind(null, bill.id)}
         bill={bill}
         today={ctx.today}
-        accounts={accountRows}
+        accounts={accountRows.filter((a) => a.type !== "loan" || a.id === bill.accountId)}
+        debts={accountRows.filter((a) => isDebtType(a.type))}
         submitLabel="Save changes"
       />
 

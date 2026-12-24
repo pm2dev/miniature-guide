@@ -7,7 +7,8 @@ export const metadata = { title: "Settings" };
 
 const LINKS = [
   { href: "/settings/income", title: "Paychecks", text: "When you get paid and how much lands each time." },
-  { href: "/settings/accounts", title: "Accounts", text: "Checking, savings, cards and cash, with their balances." },
+  { href: "/accounts", title: "Accounts", text: "Checking, savings, cash, cards and loans, with their balances." },
+  { href: "/debt", title: "Debt payoff", text: "What you owe, when it will be gone, and how to get there faster." },
   { href: "/settings/categories", title: "Spending categories", text: "The jobs you can give dollars besides bills." },
   { href: "/settings/household", title: "Household and sharing", text: "Name, timezone and who can see this budget." },
   { href: "/settings/account", title: "Your account", text: "Change your name or password." },
