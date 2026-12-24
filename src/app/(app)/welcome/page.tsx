@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireContext } from "@/lib/auth";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { Card, Field, Input, MoneyInput, Select } from "@/components/ui";
@@ -14,7 +15,10 @@ export default async function WelcomePage() {
         Payday plans your money one paycheck at a time. Tell it when you get paid, add your bills, and each payday
         you will see what is due and what is left before you pay anything.
       </p>
-      <Card className="mt-6 p-5">
+      <Link href="/guide" className="mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700">
+        See how Payday works ›
+      </Link>
+      <Card className="mt-3 p-5">
         <h2 className="mb-4 text-lg font-semibold text-slate-900">When do you get paid?</h2>
         <ActionForm action={createFirstPaycheck} className="space-y-4">
           <Field label="Name this paycheck">

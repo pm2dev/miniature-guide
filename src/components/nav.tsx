@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { CalendarDays, Home, ListChecks, PiggyBank, Receipt, Settings, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, Home, ListChecks, PiggyBank, Receipt, Settings, type LucideIcon } from "lucide-react";
 
 const ITEMS: { href: string; label: string; short: string; icon: LucideIcon }[] = [
   { href: "/", label: "Home", short: "Home", icon: Home },
@@ -48,6 +48,18 @@ export function Sidebar({ householdName }: { householdName: string }) {
           );
         })}
       </nav>
+      {/* Phones reach the guide from Home and Settings; the tab bar is full. */}
+      <Link
+        href="/guide"
+        aria-current={isActive(pathname, "/guide") ? "page" : undefined}
+        className={clsx(
+          "mt-auto flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium",
+          isActive(pathname, "/guide") ? "bg-brand-50 text-brand-800" : "text-slate-700 hover:bg-slate-100",
+        )}
+      >
+        <BookOpen className="size-5" aria-hidden />
+        Get started
+      </Link>
     </aside>
   );
 }

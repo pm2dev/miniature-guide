@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import clsx from "clsx";
 import { and, count, eq } from "drizzle-orm";
@@ -8,8 +9,10 @@ import { requireContext } from "@/lib/auth";
 import { addDays, formatDate, relativeDays } from "@/lib/dates";
 import { currentPlan, getPlanWindow, nextPlan, type PaydayPlan } from "@/lib/plan";
 import { monthlyEquivalentCents } from "@/lib/schedule";
+import { getSetupSteps, HIDE_SETUP_COOKIE } from "@/lib/setup";
 import { BillAmount, BillSummary, PaidToggle } from "@/components/bill-row";
 import { Card, CardHeader, LinkButton, Money, PageHeader } from "@/components/ui";
+import { SetupCard } from "./guide/setup-card";
 
 function PlanCard({ plan, today, label }: { plan: PaydayPlan; today: string; label: string }) {
   const unpaid = plan.bills.filter((b) => b.status === "due");
@@ -62,10 +65,10 @@ function PlanCard({ plan, today, label }: { plan: PaydayPlan; today: string; lab
 
 export default async function HomePage() {
   const ctx = await requireContext();
-  const [[{ sources }], [{ billCount }]] = await Promise.all([
-    db.select({ sources: count() }).from(incomeSources).where(eq(incomeSources.householdId, ctx.householdId)),
-    db.select({ billCount: count() }).from(bills).where(eq(bills.householdId, ctx.householdId)),
-  ]);
+  const [{ sources }] = await db
+    .select({ sources: count() })
+    .from(incomeSources)
+    .where(eq(incomeSources.householdId, ctx.householdId));
   if (sources === 0) redirect("/welcome");
 
   const [{ plans, unassigned }, activeBills, activeSources] = await Promise.all([
@@ -73,6 +76,9 @@ export default async function HomePage() {
     db.select().from(bills).where(and(eq(bills.householdId, ctx.householdId), eq(bills.active, true))),
     db.select().from(incomeSources).where(and(eq(incomeSources.householdId, ctx.householdId), eq(incomeSources.active, true))),
   ]);
+  // Read after getPlanWindow, which creates the payday the "plan" step links to.
+  const [setupSteps, jar] = await Promise.all([getSetupSteps(ctx.householdId, ctx.today), cookies()]);
+  const setupHidden = jar.has(HIDE_SETUP_COOKIE);
   const current = currentPlan(plans, ctx.today);
   const next = nextPlan(plans, ctx.today);
 
@@ -90,19 +96,17 @@ export default async function HomePage() {
 
   return (
     <>
-      <PageHeader title={`Hi, ${ctx.user.name.split(" ")[0]}`} subtitle={formatDate(ctx.today, { year: true })} />
-
-      {billCount === 0 ? (
-        <Card className="mb-5 border-l-4 border-brand-500 p-4 sm:p-5">
-          <p className="font-semibold text-slate-900">Next, add your bills and subscriptions</p>
-          <p className="mt-1 text-[15px] text-slate-600">
-            Rent, utilities, streaming, insurance. Payday lines each one up under the paycheck that pays for it.
-          </p>
-          <LinkButton href="/bills/new" className="mt-3">
-            Add my first bill
+      <PageHeader
+        title={`Hi, ${ctx.user.name.split(" ")[0]}`}
+        subtitle={formatDate(ctx.today, { year: true })}
+        action={
+          <LinkButton href="/guide" variant="secondary" size="sm">
+            Guide
           </LinkButton>
-        </Card>
-      ) : null}
+        }
+      />
+
+      {setupHidden ? null : <SetupCard steps={setupSteps} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {current ? <PlanCard plan={current} today={ctx.today} label="This paycheck" /> : null}
