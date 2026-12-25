@@ -23,8 +23,8 @@ export interface ColumnMapping {
 }
 
 /** A "YYYY-MM-DD" that names a day that exists, between 1900 and 2100. */
-export function isRealDate(text: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+export function isRealDate(text: unknown): text is string {
+  if (typeof text !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   if (text < "1900-01-01" || text > "2100-12-31") return false;
   const d = toUTC(text);
   return !Number.isNaN(d.getTime()) && fromUTC(d) === text;

@@ -76,21 +76,21 @@ export default async function PaydayPage({ params }: { params: Promise<{ id: str
           <p
             className={clsx(
               "tabular text-4xl font-bold tracking-tight",
-              plan.leftCents < 0 ? "text-red-600" : plan.leftCents === 0 ? "text-brand-700" : "text-slate-900",
+              plan.leftCents < 0 ? "text-red-600" : plan.leftCents === 0 ? "text-good-700" : "text-slate-900",
             )}
           >
             <Money cents={Math.abs(plan.leftCents)} />
           </p>
           <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100" aria-hidden>
             <div className="bg-slate-800" style={{ width: `${pct(plan.billsCents)}%` }} />
-            <div className="bg-brand-500" style={{ width: `${pct(plan.allocatedCents)}%` }} />
+            <div className="bg-good-500" style={{ width: `${pct(plan.allocatedCents)}%` }} />
           </div>
         </div>
         <dl className="mt-3 grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 text-center">
           {[
             ["Paycheck", plan.amountCents, ""],
             ["Bills", plan.billsCents, "bg-slate-800"],
-            ["Other jobs", plan.allocatedCents, "bg-brand-500"],
+            ["Other jobs", plan.allocatedCents, "bg-good-500"],
           ].map(([label, cents, dot]) => (
             <div key={label as string} className="px-2 py-3">
               <dt className="flex items-center justify-center gap-1.5 text-xs font-medium text-slate-500">

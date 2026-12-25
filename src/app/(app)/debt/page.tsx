@@ -15,13 +15,13 @@ import {
   EmptyState,
   Field,
   LinkButton,
+  Meter,
   Money,
   MoneyInput,
   PageHeader,
   Row,
   Rows,
 } from "@/components/ui";
-import { ProgressBar } from "../accounts/progress-bar";
 import { saveDebtPlan } from "./actions";
 
 export const metadata = { title: "Debt payoff" };
@@ -86,12 +86,12 @@ export default async function DebtPage() {
 
       <Card className="mb-5 p-4 sm:p-5">
         <p className="text-sm font-medium text-slate-500">{owed ? "You owe" : "You are debt-free"}</p>
-        <p className={clsx("text-4xl font-bold tracking-tight", owed ? "text-slate-900" : "text-brand-700")}>
+        <p className={clsx("text-4xl font-bold tracking-tight", owed ? "text-slate-900" : "text-good-700")}>
           <Money cents={owed} />
         </p>
         {start > 0 ? (
           <>
-            <ProgressBar percent={percentPaid(owed, start)} className="mt-3" />
+            <Meter percent={percentPaid(owed, start)} className="mt-3" />
             <p className="mt-1.5 text-sm text-slate-600">
               {paid >= 0 ? (
                 <>
@@ -118,9 +118,9 @@ export default async function DebtPage() {
                   {monthsText(plan.months)}, with about <Money cents={plan.interestCents} /> in interest.
                 </p>
                 {regular.months === null ? (
-                  <p className="mt-1 text-brand-800">Regular payments alone would never clear them.</p>
+                  <p className="mt-1 text-good-700">Regular payments alone would never clear them.</p>
                 ) : fasterBy > 0 || saves > 0 ? (
-                  <p className="mt-1 text-brand-800">
+                  <p className="mt-1 text-good-700">
                     That is {fasterBy > 0 ? `${monthsText(fasterBy)} sooner` : "the same date"}
                     {saves > 0 ? (
                       <>
@@ -230,7 +230,7 @@ export default async function DebtPage() {
                       </span>
                     </span>
                   </span>
-                  <ProgressBar percent={percentPaid(d.owedCents, d.startCents)} className="mt-2" />
+                  <Meter percent={percentPaid(d.owedCents, d.startCents)} className="mt-2" />
                   {done ? (
                     <span className="mt-2 block">
                       <Badge tone="green">Paid off</Badge>
@@ -268,7 +268,7 @@ export default async function DebtPage() {
                     {i === 0 ? " so far" : ""}
                   </span>
                   {h.change ? (
-                    <span className={clsx("block text-sm", h.change < 0 ? "text-brand-700" : "text-red-600")}>
+                    <span className={clsx("block text-sm", h.change < 0 ? "text-good-700" : "text-red-600")}>
                       {h.change < 0 ? "Down" : "Up"} <Money cents={Math.abs(h.change)} />
                     </span>
                   ) : null}

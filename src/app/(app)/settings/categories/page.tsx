@@ -2,7 +2,8 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { categories } from "@/db/schema";
 import { requireContext } from "@/lib/auth";
-import { Card, CardHeader, EmptyState, LinkButton, Money, PageHeader, Rows } from "@/components/ui";
+import { iconFor } from "@/lib/category-icon";
+import { Card, CardHeader, EmptyState, IconTile, LinkButton, Money, PageHeader, Rows } from "@/components/ui";
 import { BACK_TO_SETTINGS, LinkRow } from "../shared";
 
 export const metadata = { title: "Spending categories" };
@@ -24,6 +25,7 @@ export default async function CategoriesPage() {
       <Rows>
         {items.map((c) => (
           <LinkRow key={c.id} href={`/settings/categories/${c.id}`}>
+            <IconTile icon={iconFor(c.name, c.icon)} />
             <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{c.name}</span>
             {c.defaultPerPaydayCents ? (
               <span className="shrink-0 text-sm text-slate-500">

@@ -13,7 +13,7 @@ type Size = "sm" | "md";
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return clsx(
-    "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors",
+    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
     "disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none whitespace-nowrap",
     size === "md" ? "min-h-11 px-4 text-[15px]" : "min-h-9 px-3 text-sm",
@@ -44,7 +44,7 @@ export function LinkButton({
 }
 
 export const inputClass =
-  "block w-full min-h-11 rounded-xl border-0 bg-white px-3 text-slate-900 ring-1 ring-inset ring-slate-300 " +
+  "block w-full min-h-11 rounded-lg border-0 bg-white px-3 text-slate-900 ring-1 ring-inset ring-slate-300 " +
   "placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-600 outline-none";
 
 export function Input({ className, ...props }: ComponentProps<"input">) {
@@ -106,7 +106,7 @@ export function Checkbox({ label, ...props }: ComponentProps<"input"> & { label:
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div {...props} className={clsx("rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70", className)} />;
+  return <div {...props} className={clsx("rounded-xl bg-white shadow-[0_1px_2px_rgb(20_32_58/0.04)] ring-1 ring-slate-200", className)} />;
 }
 
 export function CardHeader({ title, action, subtitle }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
@@ -126,15 +126,18 @@ export function PageHeader({
   subtitle,
   action,
   back,
+  wide,
 }: {
   title: string;
+  /** Lets the page use the full width on computers. For overviews, not forms. */
+  wide?: boolean;
   subtitle?: ReactNode;
   action?: ReactNode;
   /** Optional back link, e.g. { href: "/bills", label: "Bills" }. */
   back?: { href: string; label: string };
 }) {
   return (
-    <header className="mb-5">
+    <header className="mb-5" data-wide={wide || undefined}>
       {back ? (
         <Link href={back.href} className="mb-2 inline-flex min-h-9 items-center text-sm font-medium text-brand-700">
           ‹ {back.label}
@@ -142,7 +145,7 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
           {subtitle ? <p className="mt-1 text-[15px] text-slate-600">{subtitle}</p> : null}
         </div>
         {action ? <div className="flex shrink-0 gap-2">{action}</div> : null}
@@ -177,7 +180,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
       className={clsx(
         "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
         tone === "neutral" && "bg-slate-100 text-slate-700",
-        tone === "green" && "bg-brand-100 text-brand-800",
+        tone === "green" && "bg-good-100 text-good-700",
         tone === "amber" && "bg-amber-100 text-amber-800",
         tone === "red" && "bg-red-100 text-red-700",
         tone === "blue" && "bg-sky-100 text-sky-800",
@@ -188,7 +191,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   );
 }
 
-/** Formatted dollars. `signed` colours negatives red and positives green. */
+/** Formatted dollars. `signed` marks money in with a plus sign and green. */
 export function Money({
   cents,
   signed,
@@ -202,11 +205,11 @@ export function Money({
     <span
       className={clsx(
         "tabular",
-        signed && cents < 0 && "text-red-600",
-        signed && cents > 0 && "text-brand-700",
+        signed && (cents > 0 ? "text-good-700" : "text-slate-900"),
         className,
       )}
     >
+      {signed && cents > 0 ? "+" : ""}
       {formatCents(cents)}
     </span>
   );
@@ -219,4 +222,89 @@ export function Rows({ children, className }: { children: ReactNode; className?:
 
 export function Row({ children, className }: { children: ReactNode; className?: string }) {
   return <li className={clsx("flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-5", className)}>{children}</li>;
+}
+
+/** An emoji in a round tile, beside a category, goal or transaction. */
+export function IconTile({ icon, className }: { icon: ReactNode; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={clsx("grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-base leading-none", className)}
+    >
+      {icon}
+    </span>
+  );
+}
+
+/** A thin progress bar. The numbers are always written next to it. */
+export function Meter({ percent, tone = "good", className }: { percent: number; tone?: "good" | "over"; className?: string }) {
+  return (
+    <div className={clsx("h-1.5 overflow-hidden rounded-full bg-slate-100", className)} aria-hidden>
+      <div
+        className={clsx("h-full rounded-full", tone === "over" ? "bg-red-500" : "bg-good-500")}
+        style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
+      />
+    </div>
+  );
+}
+
+/** A row of links that switch what a page or card shows. */
+export function Segmented({
+  label,
+  items,
+  size = "md",
+  className,
+}: {
+  label: string;
+  items: { label: string; href: string; active: boolean }[];
+  size?: Size;
+  className?: string;
+}) {
+  return (
+    <nav aria-label={label} className={clsx("inline-flex max-w-full rounded-lg bg-slate-100 p-0.5", className)}>
+      {items.map((i) => (
+        <Link
+          key={i.label}
+          href={i.href}
+          scroll={false}
+          aria-current={i.active ? "true" : undefined}
+          className={clsx(
+            "inline-flex items-center justify-center rounded-md font-semibold whitespace-nowrap",
+            size === "md" ? "min-h-10 px-3.5 text-sm" : "min-h-9 min-w-10 px-2 text-xs",
+            i.active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+          )}
+        >
+          {i.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** "‹ December 2026 ›". A missing link greys out that arrow. */
+export function PeriodNav({ label, prev, next }: { label: string; prev?: string; next?: string }) {
+  const arrow = (href: string | undefined, text: string, glyph: string) =>
+    href ? (
+      <Link
+        href={href}
+        scroll={false}
+        aria-label={text}
+        className="grid size-11 place-items-center rounded-lg text-xl text-slate-700 hover:bg-slate-100"
+      >
+        {glyph}
+      </Link>
+    ) : (
+      <span className="grid size-11 place-items-center text-xl text-slate-300" aria-hidden>
+        {glyph}
+      </span>
+    );
+  return (
+    <div className="inline-flex items-center rounded-lg bg-white ring-1 ring-slate-200 ring-inset">
+      {arrow(prev, "Earlier", "‹")}
+      <span className="min-w-32 text-center text-sm font-semibold text-slate-900" aria-live="polite">
+        {label}
+      </span>
+      {arrow(next, "Later", "›")}
+    </div>
+  );
 }

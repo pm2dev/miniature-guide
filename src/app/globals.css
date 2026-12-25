@@ -1,15 +1,43 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
-  --color-brand-900: #064e3b;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Accent: buttons, links and the current page. */
+  --color-brand-50: #fff4ed;
+  --color-brand-100: #ffe5d6;
+  --color-brand-200: #fdc9ab;
+  --color-brand-500: #f47230;
+  --color-brand-600: #c9480f;
+  --color-brand-700: #ab3b0b;
+  --color-brand-800: #87300d;
+  --color-brand-900: #6b280d;
+
+  /* Paid, on track, money in. Never used just for decoration. */
+  --color-good-50: #ebf8f3;
+  --color-good-100: #d2efe4;
+  --color-good-500: #14a37f;
+  --color-good-600: #0c7f63;
+  --color-good-700: #0a6a53;
+
+  /* Warm greys with a navy ink, in place of Tailwind's blue-grey slate. */
+  --color-slate-50: #f9f8f5;
+  --color-slate-100: #f1efeb;
+  --color-slate-200: #e6e3dd;
+  --color-slate-300: #d2cec6;
+  --color-slate-400: #a29e96;
+  --color-slate-500: #6d6a65;
+  --color-slate-600: #54524f;
+  --color-slate-700: #3b3d43;
+  --color-slate-800: #252c3b;
+  --color-slate-900: #14203a;
+
+  /* Charts. Checked to stay apart for colour-blind readers; use them in this order. */
+  --color-chart-1: #257de0;
+  --color-chart-2: #f47230;
+  --color-chart-3: #00b894;
+  --color-income: #00b894;
+  --color-expense: #f47230;
 }
 
 html {
@@ -18,8 +46,8 @@ html {
 }
 
 body {
-  background: #f6f7f5;
-  color: #0f172a;
+  background: var(--color-slate-50);
+  color: var(--color-slate-900);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }

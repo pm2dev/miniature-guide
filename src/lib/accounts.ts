@@ -1,10 +1,11 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, balanceChecks, billOccurrences, bills, transactions } from "@/db/schema";
 import { isDebtType } from "./account-types";
 import { balanceAt } from "./balance";
 import { addDays, endOfMonth, startOfMonth, type ISODate } from "./dates";
+import { balanceSeries, rangeStart, sampleDates, sumSeries, type Range } from "./net-worth";
 import { monthlyEquivalentCents } from "./schedule";
 
 export type AccountRow = typeof accounts.$inferSelect;
@@ -51,6 +52,57 @@ export async function getAccounts(householdId: string): Promise<AccountWithBalan
     checkedOn: r.checkedOn,
     balanceCents: (r.checkedCents ?? r.account.startingBalanceCents) + r.sumCents,
   }));
+}
+
+export interface BalanceHistory {
+  dates: ISODate[];
+  /** Each account's balance on each date. Debts are negative. */
+  byAccount: Map<string, number[]>;
+  /** All of them added together. */
+  totals: number[];
+}
+
+/**
+ * How the given accounts' balances moved over a range. Goes back no further
+ * than the first thing recorded. A balance before an account's first check is
+ * worked back from its transactions.
+ */
+export async function getBalanceHistory(
+  householdId: string,
+  accountRows: AccountWithBalance[],
+  today: ISODate,
+  range: Range,
+): Promise<BalanceHistory> {
+  const ids = accountRows.map((a) => a.id);
+  if (!ids.length) return { dates: [], byAccount: new Map(), totals: [] };
+  const [checks, txns] = await Promise.all([
+    db
+      .select()
+      .from(balanceChecks)
+      .where(and(eq(balanceChecks.householdId, householdId), inArray(balanceChecks.accountId, ids))),
+    db
+      .select({
+        accountId: transactions.accountId,
+        date: transactions.date,
+        amountCents: transactions.amountCents,
+        source: transactions.source,
+        createdAt: transactions.createdAt,
+      })
+      .from(transactions)
+      .where(and(eq(transactions.householdId, householdId), inArray(transactions.accountId, ids))),
+  ]);
+  const earliest = [...checks, ...txns].reduce((min, r) => (r.date < min ? r.date : min), today);
+  const dates = sampleDates(rangeStart(range, today, earliest), today);
+  const byAccount = balanceSeries(
+    accountRows.map((a) => ({
+      id: a.id,
+      startingBalanceCents: a.startingBalanceCents,
+      checks: checks.filter((c) => c.accountId === a.id),
+      transactions: txns.filter((t) => t.accountId === a.id),
+    })),
+    dates,
+  );
+  return { dates, byAccount, totals: sumSeries(byAccount.values(), dates.length) };
 }
 
 export interface Debt extends AccountWithBalance {

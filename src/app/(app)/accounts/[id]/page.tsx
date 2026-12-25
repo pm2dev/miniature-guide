@@ -1,49 +1,47 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { categories, transactions } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { transactions } from "@/db/schema";
 import { ACCOUNT_TYPE_LABELS, isDebtType } from "@/lib/account-types";
-import { getAccounts, getDebts } from "@/lib/accounts";
+import { getAccounts, getBalanceHistory, getDebts } from "@/lib/accounts";
 import { requireContext } from "@/lib/auth";
 import { diffDays, formatDate } from "@/lib/dates";
 import { percentPaid } from "@/lib/debt";
 import { centsToInput } from "@/lib/money";
 import { ActionForm, SubmitButton } from "@/components/client";
-import { Badge, Card, CardHeader, LinkButton, Money, MoneyInput, PageHeader, Rows } from "@/components/ui";
+import { LineChart } from "@/components/charts";
+import { readRange } from "@/components/net-worth-card";
+import { TransactionRow } from "@/components/transaction-row";
+import { Badge, Card, CardHeader, LinkButton, Meter, Money, MoneyInput, PageHeader, Rows, Segmented } from "@/components/ui";
 import { UUID_RE } from "../../settings/shared";
+import { RANGES } from "@/lib/net-worth";
+import { listTransactions } from "../../transactions/rows";
 import { updateBalance } from "../actions";
-import { ProgressBar } from "../progress-bar";
 
 export const metadata = { title: "Account" };
 
 /** After this long without a check, suggest one: interest makes debts drift. */
 const STALE_DAYS = 35;
 
-export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AccountPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ range?: string | string[] }>;
+}) {
   const ctx = await requireContext();
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
+  const range = readRange((await searchParams).range);
   const all = await getAccounts(ctx.householdId);
   const account = all.find((a) => a.id === id);
   if (!account) notFound();
 
-  const [debts, recent] = await Promise.all([
+  const [debts, recent, history] = await Promise.all([
     getDebts(ctx.householdId, ctx.today, all),
-    db
-      .select({
-        id: transactions.id,
-        date: transactions.date,
-        payee: transactions.payee,
-        amountCents: transactions.amountCents,
-        transferId: transactions.transferId,
-        categoryName: categories.name,
-      })
-      .from(transactions)
-      .leftJoin(categories, eq(categories.id, transactions.categoryId))
-      .where(and(eq(transactions.householdId, ctx.householdId), eq(transactions.accountId, id)))
-      .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
-      .limit(10),
+    listTransactions(ctx.householdId, [eq(transactions.accountId, id)], 10),
+    getBalanceHistory(ctx.householdId, [account], ctx.today, range),
   ]);
   const isDebt = isDebtType(account.type);
   const debt = debts.find((d) => d.id === id);
@@ -76,7 +74,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           <>
             {debt.startCents > 0 ? (
               <>
-                <ProgressBar percent={percentPaid(debt.owedCents, debt.startCents)} className="mt-3" />
+                <Meter percent={percentPaid(debt.owedCents, debt.startCents)} className="mt-3" />
                 <p className="mt-1.5 text-sm text-slate-600">
                   {paidOff ? (
                     <Badge tone="green">Paid off</Badge>
@@ -139,6 +137,32 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         )}
       </Card>
 
+      {history.dates.length > 1 ? (
+        <Card className="mb-5 p-4 sm:p-5">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-slate-900">{isDebt ? "What you owed" : "Balance"} over time</h2>
+            <Segmented
+              label="Time range"
+              size="sm"
+              items={RANGES.map((r) => ({ label: r, href: `/accounts/${id}?range=${r}`, active: r === range }))}
+            />
+          </div>
+          <LineChart
+            label={`${account.name} over time`}
+            labels={history.dates.map(day)}
+            series={[
+              {
+                name: isDebt ? "You owed" : "Balance",
+                values: isDebt ? history.totals.map((v) => 0 - v) : history.totals,
+                color: "var(--color-chart-1)",
+                area: true,
+              },
+            ]}
+            className="h-44"
+          />
+        </Card>
+      ) : null}
+
       <Card className="mb-5 p-4 sm:p-5">
         <h2 className="text-base font-semibold text-slate-900">Update balance</h2>
         <p className="mt-0.5 mb-3 text-sm text-slate-500">
@@ -181,18 +205,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         />
         <Rows className="mt-2">
           {recent.map((t) => (
-            <li key={t.id}>
-              <Link href={`/transactions/${t.id}`} className="flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-slate-50 sm:px-5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-slate-900">{t.payee}</span>
-                  <span className="block text-sm text-slate-500">
-                    {day(t.date)}
-                    {t.categoryName ? ` · ${t.categoryName}` : ""}
-                  </span>
-                </span>
-                <Money cents={t.amountCents} signed className="shrink-0 font-semibold" />
-              </Link>
-            </li>
+            <TransactionRow key={t.id} t={t} detail={day(t.date)} />
           ))}
         </Rows>
         <div className="h-2" />

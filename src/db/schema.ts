@@ -1,4 +1,5 @@
 import {
+  jsonb,
   pgTable,
   uuid,
   text,
@@ -38,7 +39,7 @@ export const FREQUENCIES = [
 ] as const;
 export type Frequency = (typeof FREQUENCIES)[number];
 
-export const ACCOUNT_TYPES = ["checking", "savings", "cash", "credit", "loan"] as const;
+export const ACCOUNT_TYPES = ["checking", "savings", "cash", "investment", "property", "credit", "loan"] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 /** Which debt gets the extra money first: smallest balance, or highest interest rate. */
@@ -89,6 +90,8 @@ export const memberships = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     householdId: householdId(),
     role: text("role", { enum: ["owner", "member"] }).notNull().default("member"),
+    /** This person's dashboard: widget order and which are hidden. Null is the default. See src/lib/dashboard.ts. */
+    dashboard: jsonb("dashboard").$type<{ id: string; hidden: boolean }[]>(),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("memberships_user_household_idx").on(t.userId, t.householdId)],
@@ -217,12 +220,36 @@ export const categories = pgTable("categories", {
   householdId: householdId(),
   name: text("name").notNull(),
   groupName: text("group_name").notNull().default("Everyday"),
+  /** An emoji. Null means one is picked from the name (src/lib/category-icon.ts). */
+  icon: text("icon"),
   /** The usual amount to set aside each payday; used by "Use my usual amounts". */
   defaultPerPaydayCents: integer("default_per_payday_cents").notNull().default(0),
   sortOrder: integer("sort_order").notNull().default(0),
   archived: boolean("archived").notNull().default(false),
   createdAt: createdAt(),
 });
+
+/**
+ * Something the household is saving for. What is saved so far comes from an
+ * account's balance, from a category's available money, or is typed in.
+ */
+export const goals = pgTable(
+  "goals",
+  {
+    id: id(),
+    householdId: householdId(),
+    name: text("name").notNull(),
+    icon: text("icon"),
+    targetCents: integer("target_cents").notNull(),
+    targetDate: date("target_date", { mode: "string" }),
+    /** At most one of accountId and categoryId is set. With neither, savedCents is used. */
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    categoryId: uuid("category_id").references(() => categories.id, { onDelete: "set null" }),
+    savedCents: integer("saved_cents").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("goals_household_idx").on(t.householdId)],
+);
 
 /** A recurring bill or subscription. */
 export const bills = pgTable("bills", {

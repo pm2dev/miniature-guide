@@ -23,7 +23,7 @@ export const ROUTINE: { when: string; text: string }[] = [
   },
   {
     when: "Once a week",
-    text: "Add or upload your transactions, give each one a category, and look at Spending money to see what is left.",
+    text: "Add or upload your transactions, give each one a category, and look at Budget to see what is left.",
   },
 ];
 
@@ -46,7 +46,7 @@ export const TOPICS: GuideTopic[] = [
       "Open the payday and tap the bill's name to see its options.",
       "Change Amount this time when a bill varies, like electric. Other months stay the same.",
       "Use Pay from a different payday to move it to a paycheck with more room.",
-      "Tap Skip this time if you do not owe it. To bring it back, open the bill from Bills and tap Unskip.",
+      "Tap Skip this time if you do not owe it. To bring it back, open the bill from Recurring and tap Unskip.",
     ],
     link: { href: "/paydays", label: "Go to Paydays" },
   },
@@ -58,21 +58,23 @@ export const TOPICS: GuideTopic[] = [
       "Tap the circle beside a bill once it is paid. Tap it again to undo.",
       "Autopay is only a label. Payday does not see your bank, so still tick autopay bills off.",
       "Pause a bill to stop new due dates. Deleting it also removes its payment history.",
-      "The totals at the top of Bills show what everything costs per month and per year.",
+      "Recurring shows each month on a calendar, with what is paid and what is left to pay.",
+      "Tap All bills to see everything you pay, with the cost per month and per year.",
     ],
-    link: { href: "/bills", label: "Go to Bills" },
+    link: { href: "/bills", label: "Go to Recurring" },
   },
   {
     id: "spending",
     title: "See what you have left to spend",
     list: "facts",
     points: [
-      "Spending money shows each category's Available amount: what you assigned minus what you spent.",
-      "Money you assign shows up there once that payday arrives, not before.",
+      "Budget shows one month at a time: your income, the bills it pays, and each category.",
+      "Available is what you assigned to a category minus what you spent since the first payday you planned.",
+      "Money you assign becomes available once that payday arrives, not before.",
       "Spending counts only when the transaction has a category.",
       "Money you do not spend stays in the category and adds up.",
     ],
-    link: { href: "/budget", label: "Go to Spending money" },
+    link: { href: "/budget", label: "Go to Budget" },
   },
   {
     id: "transactions",
@@ -99,7 +101,8 @@ export const TOPICS: GuideTopic[] = [
     id: "accounts",
     title: "Set up and track your accounts",
     points: [
-      "Open Accounts from Home, then tap Add account. Add each place you keep money, and each card or loan you owe on.",
+      "Open Accounts, then tap Add account. On a phone, Accounts is under More.",
+      "Add each place you keep money, each card or loan you owe on, and investments or property if you want them in your net worth.",
       "Enter today's balance. Older transactions you upload later will not change it.",
       "To move money between two accounts, tap Move money. It does not count as spending.",
       "If a balance does not match your bank, open the account and enter the right one under Update balance.",
@@ -119,6 +122,39 @@ export const TOPICS: GuideTopic[] = [
     link: { href: "/debt", label: "Go to Debt payoff" },
   },
   {
+    id: "goals",
+    title: "Save for a goal",
+    points: [
+      "Open Goals and tap Add a goal. Enter how much you want and by when.",
+      "Choose where the savings are kept: a budget category, an account, or type it in yourself.",
+      "With a date set, the goal shows how much to set aside each payday to make it.",
+      "If it uses a category, assign money to that category when you plan a payday and the goal moves.",
+    ],
+    link: { href: "/goals", label: "Go to Goals" },
+  },
+  {
+    id: "cash-flow",
+    title: "See where your money goes",
+    list: "facts",
+    points: [
+      "Cash flow compares what came in with what went out, by month, quarter or year. Tap a bar to open it.",
+      "It is worked out from your transactions, so a bill you only ticked off is not in it.",
+      "Moving money between accounts and paying a credit card are left out. The card's purchases count instead.",
+      "Tap a category to see the transactions behind it.",
+    ],
+    link: { href: "/cash-flow", label: "Go to Cash flow" },
+  },
+  {
+    id: "dashboard",
+    title: "Arrange your dashboard",
+    points: [
+      "On the Dashboard, tap Customize.",
+      "Use the switches to show or hide a card, and the arrows to move it.",
+      "Tap Done. If you share a household, only your own dashboard changes.",
+    ],
+    link: { href: "/customize", label: "Customize" },
+  },
+  {
     id: "income",
     title: "Handle a raise, a bonus or a second job",
     list: "facts",
@@ -135,7 +171,7 @@ export const TOPICS: GuideTopic[] = [
     title: "Make the categories your own",
     list: "facts",
     points: [
-      "Add, rename or archive categories in Settings.",
+      "Add, rename or archive categories in Settings, and give each one an emoji.",
       "Set a usual amount for a category, and Fill in my usual amounts will enter it for you on each payday.",
     ],
     link: { href: "/settings/categories", label: "Go to Spending categories" },

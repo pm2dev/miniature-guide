@@ -7,6 +7,17 @@ export function formatCents(cents: number): string {
   return fmt.format(cents / 100);
 }
 
+/** For chart axes: "$850", "$1.2K", "-$45K", "$1.3M". */
+export function formatShort(cents: number): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    notation: Math.abs(cents) >= 100_000 ? "compact" : "standard",
+    maximumFractionDigits: Math.abs(cents) >= 100_000 ? 1 : 0,
+    minimumFractionDigits: 0,
+  }).format(cents / 100);
+}
+
 /** 123456 → "1234.56", for <input> default values. */
 export function centsToInput(cents: number): string {
   return (cents / 100).toFixed(2);
