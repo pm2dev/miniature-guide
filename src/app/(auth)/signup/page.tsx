@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getContext } from "@/lib/auth";
+import { adminEmails, getContext } from "@/lib/auth";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { Card, Field, Input } from "@/components/ui";
 import { signup } from "../actions";
@@ -11,11 +11,11 @@ export const metadata = { title: "Create account" };
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ invite?: string }>;
+  searchParams: Promise<{ invite?: string; code?: string | string[] }>;
 }) {
   if (await getContext()) redirect("/");
-  const { invite } = await searchParams;
-  const needsCode = Boolean(process.env.SIGNUP_CODE?.trim()) && !invite;
+  const { invite, code } = await searchParams;
+  const needsCode = (Boolean(process.env.SIGNUP_CODE?.trim()) || adminEmails().length > 0) && !invite;
   return (
     <Card className="p-5">
       <h1 className="mb-1 text-xl font-bold text-slate-900">
@@ -40,7 +40,7 @@ export default async function SignupPage({
         </Field>
         {needsCode ? (
           <Field label="Invite code" hint="From the person who shared the app with you.">
-            <Input name="code" autoComplete="off" required />
+            <Input name="code" defaultValue={typeof code === "string" ? code.slice(0, 40) : undefined} autoComplete="off" required />
           </Field>
         ) : null}
         <SubmitButton className="w-full" pendingText="Creating account…">

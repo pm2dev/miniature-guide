@@ -105,6 +105,28 @@ export const invites = pgTable("invites", {
   createdAt: createdAt(),
 });
 
+/** Lets people create an account. Made by an admin; each sign-up gets its own budget. */
+export const signupCodes = pgTable("signup_codes", {
+  id: id(),
+  /** Uppercase, no dash. See src/lib/signup-code.ts. */
+  code: text("code").notNull().unique(),
+  /** Who it is for, seen by admins only. */
+  label: text("label"),
+  maxUses: integer("max_uses").notNull(),
+  usedCount: integer("used_count").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
+/** How often something was tried lately, such as signing in. See src/lib/rate-limit.ts. */
+export const rateLimits = pgTable("rate_limits", {
+  /** sha256 of what is being limited, so emails and addresses are not stored. */
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
 // ── Money in ────────────────────────────────────────────────────────────────
 
 /** A paycheck schedule, e.g. "Rob's paycheck, $2,400 every other Friday". */

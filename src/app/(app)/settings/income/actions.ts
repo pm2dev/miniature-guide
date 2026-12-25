@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { incomeSources } from "@/db/schema";
 import { requireContext } from "@/lib/auth";
-import { isISODate } from "@/lib/dates";
+import { isRealDate } from "@/lib/csv";
 import { parseCents } from "@/lib/money";
 import { resyncIncomeSource } from "@/lib/plan";
 import type { ActionResult } from "@/components/client";
@@ -25,7 +25,7 @@ function readForm(formData: FormData) {
     return { error: "Enter your take-home pay, like 2400.00." };
   }
   if (!frequency) return { error: "Choose how often you get paid." };
-  if (!isISODate(anchorDate)) return { error: "Pick the date of a payday on this schedule." };
+  if (typeof anchorDate !== "string" || !isRealDate(anchorDate)) return { error: "Pick the date of a payday on this schedule." };
   let secondDay: number | null = null;
   if (frequency === "semimonthly" && secondDayText) {
     secondDay = Number(secondDayText);

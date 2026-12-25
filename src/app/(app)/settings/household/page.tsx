@@ -1,8 +1,8 @@
-import { headers } from "next/headers";
 import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { invites, memberships, users } from "@/db/schema";
 import { requireContext } from "@/lib/auth";
+import { requestOrigin } from "@/lib/origin";
 import { ActionForm, ConfirmSubmit, SubmitButton } from "@/components/client";
 import { Badge, Card, CardHeader, Field, Input, PageHeader, Row, Rows, Select } from "@/components/ui";
 import { BACK_TO_SETTINGS } from "../shared";
@@ -10,14 +10,6 @@ import { createInvite, removeMember, revokeInvite, updateHousehold } from "./act
 import { US_TIMEZONES } from "./timezones";
 
 export const metadata = { title: "Household and sharing" };
-
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const first = (name: string) => h.get(name)?.split(",")[0].trim();
-  const host = first("x-forwarded-host") || first("host") || "localhost:3000";
-  const proto = first("x-forwarded-proto") || (/^(localhost|127\.)/.test(host) ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 export default async function HouseholdPage() {
   const ctx = await requireContext();

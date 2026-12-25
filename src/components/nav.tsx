@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { BookOpen, CalendarDays, Home, Landmark, ListChecks, PiggyBank, Receipt, Settings, TrendingDown, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, Home, Landmark, ListChecks, PiggyBank, Receipt, Settings, ShieldCheck, TrendingDown, type LucideIcon } from "lucide-react";
 
 /** Items without `short` are left off the phone tab bar; Home and Settings link to them. */
 const ITEMS: { href: string; label: string; short?: string; icon: LucideIcon }[] = [
@@ -17,11 +17,13 @@ const ITEMS: { href: string; label: string; short?: string; icon: LucideIcon }[]
   { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
+const ADMIN_ITEM = { href: "/admin", label: "Admin", icon: ShieldCheck };
+
 const isActive = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 
 /** Sidebar on tablets and desktops. */
-export function Sidebar({ householdName }: { householdName: string }) {
+export function Sidebar({ householdName, isAdmin }: { householdName: string; isAdmin: boolean }) {
   const pathname = usePathname();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-slate-200 bg-white px-3 py-5 md:flex">
@@ -33,7 +35,7 @@ export function Sidebar({ householdName }: { householdName: string }) {
         </span>
       </Link>
       <nav className="flex flex-col gap-1">
-        {ITEMS.map(({ href, label, icon: Icon }) => {
+        {(isAdmin ? [...ITEMS, ADMIN_ITEM] : ITEMS).map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link

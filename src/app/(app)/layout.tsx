@@ -5,7 +5,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const ctx = await requireContext();
   return (
     <>
-      <Sidebar householdName={ctx.household.name} />
+      <Sidebar householdName={ctx.household.name} isAdmin={ctx.isAdmin} />
       <main className="md:pl-60">
         <div
           className="mx-auto w-full max-w-3xl px-4 pt-6 pb-28 sm:px-6 md:pt-8 md:pb-12"

@@ -15,6 +15,8 @@ const LINKS = [
   { href: "/settings/account", title: "Your account", text: "Change your name or password." },
 ];
 
+const ADMIN_LINK = { href: "/admin", title: "Admin", text: "Invite people to Payday with a code." };
+
 export default async function SettingsPage() {
   const ctx = await requireContext();
   return (
@@ -22,7 +24,7 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" />
       <Card className="overflow-hidden">
         <Rows>
-          {LINKS.map((l) => (
+          {(ctx.isAdmin ? [...LINKS, ADMIN_LINK] : LINKS).map((l) => (
             <LinkRow key={l.href} href={l.href}>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-slate-900">{l.title}</span>

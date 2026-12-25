@@ -15,6 +15,20 @@
       "when": 1798155370240,
       "tag": "0001_marvelous_longshot",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798158954383,
+      "tag": "0002_rainy_mastermind",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798159393613,
+      "tag": "0003_same_alice",
+      "breakpoints": true
     }
   ]
 }
