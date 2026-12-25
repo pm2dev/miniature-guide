@@ -6,6 +6,7 @@ import { LinkRow } from "./shared";
 export const metadata = { title: "Settings" };
 
 const LINKS = [
+  { href: "/guide", title: "Get started guide", text: "How to set up and use Payday." },
   { href: "/settings/income", title: "Paychecks", text: "When you get paid and how much lands each time." },
   { href: "/accounts", title: "Accounts", text: "Checking, savings, cash, cards and loans, with their balances." },
   { href: "/debt", title: "Debt payoff", text: "What you owe, when it will be gone, and how to get there faster." },

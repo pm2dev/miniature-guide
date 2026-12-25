@@ -31,4 +31,5 @@ Payday is a payday-based budgeting app: each paycheck gets a plan showing the bi
 - **UI:** use the primitives in `src/components/ui.tsx` (server-safe) and `src/components/client.tsx` (`ActionForm`, `SubmitButton`, `ConfirmSubmit`). Phone first: single column, 44px touch targets, 16px inputs. Forms live on their own pages (`/bills/new`, `/bills/[id]`), not in modals. No `window.confirm`.
 - **Form actions** have the signature `(prev: ActionResult, formData: FormData) => Promise<ActionResult>`, return `{ error }` with a plain-language message, and call `revalidatePath("/", "layout")` after writes.
 - **Schema changes:** edit `src/db/schema.ts`, then `npm run db:generate`. Migrations run on start (`scripts/migrate.mjs`).
+- **Guide:** `/guide` tells people how to use the app, naming buttons and screens by their exact labels. When you change or add a screen, update `src/app/(app)/guide/content.ts`.
 - **Checks:** `npm run typecheck`, `npm run lint`, `npm test`.
