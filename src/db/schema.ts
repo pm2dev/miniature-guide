@@ -105,6 +105,14 @@ export const invites = pgTable("invites", {
   createdAt: createdAt(),
 });
 
+/** How often something was tried lately, such as signing in. See src/lib/rate-limit.ts. */
+export const rateLimits = pgTable("rate_limits", {
+  /** sha256 of what is being limited, so emails and addresses are not stored. */
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
 // ── Money in ────────────────────────────────────────────────────────────────
 
 /** A paycheck schedule, e.g. "Rob's paycheck, $2,400 every other Friday". */

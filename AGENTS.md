@@ -30,6 +30,7 @@ Payday is a payday-based budgeting app: each paycheck gets a plan showing the bi
 - **Transfers and debt payments** are transactions with a `transferId`; both sides share it and are deleted together. After changing a due date's status, paid date or amount, call `syncDebtPayment` in the same database transaction, so a bill linked to a debt keeps it in step.
 - **UI:** use the primitives in `src/components/ui.tsx` (server-safe) and `src/components/client.tsx` (`ActionForm`, `SubmitButton`, `ConfirmSubmit`). Phone first: single column, 44px touch targets, 16px inputs. Forms live on their own pages (`/bills/new`, `/bills/[id]`), not in modals. No `window.confirm`.
 - **Form actions** have the signature `(prev: ActionResult, formData: FormData) => Promise<ActionResult>`, return `{ error }` with a plain-language message, and call `revalidatePath("/", "layout")` after writes.
+- **Security:** anything that checks a password or a code calls `allowTry` first (`src/lib/rate-limit.ts`). Check every action argument at run time, bound ones included, because the browser can send any value. Scripts need the nonce from `src/proxy.ts`, so an inline or third-party script does not run without it.
 - **Schema changes:** edit `src/db/schema.ts`, then `npm run db:generate`. Migrations run on start (`scripts/migrate.mjs`).
 - **Guide:** `/guide` tells people how to use the app, naming buttons and screens by their exact labels. When you change or add a screen, update `src/app/(app)/guide/content.ts`.
 - **Checks:** `npm run typecheck`, `npm run lint`, `npm test`.

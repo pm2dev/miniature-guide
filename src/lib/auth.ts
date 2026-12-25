@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { households, memberships, sessions, users } from "@/db/schema";
 import { todayISO, type ISODate } from "./dates";
@@ -20,6 +20,7 @@ export function newToken(bytes = 32): string {
 export async function createSession(userId: string): Promise<void> {
   const token = newToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
   await db.insert(sessions).values({ tokenHash: hashToken(token), userId, expiresAt });
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
@@ -35,6 +36,14 @@ export async function destroySession(): Promise<void> {
   const token = jar.get(COOKIE)?.value;
   if (token) await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
   jar.delete(COOKIE);
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Signs the user out everywhere except the browser making this request. */
+export async function destroyOtherSessions(tx: Tx, userId: string): Promise<void> {
+  const token = (await cookies()).get(COOKIE)?.value ?? "";
+  await tx.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, hashToken(token))));
 }
 
 export interface AppContext {

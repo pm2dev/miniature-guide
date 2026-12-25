@@ -7,10 +7,11 @@ import { db } from "@/db";
 import { allocations, billOccurrences, categories, incomeSources, paydays, FREQUENCIES } from "@/db/schema";
 import { syncDebtPayment } from "@/lib/accounts";
 import { requireContext } from "@/lib/auth";
-import { isISODate } from "@/lib/dates";
+import { isRealDate } from "@/lib/csv";
 import { parseCents } from "@/lib/money";
 import { syncSchedule } from "@/lib/plan";
 import type { ActionResult } from "@/components/client";
+import { MAX_CENTS, UUID_RE } from "../settings/shared";
 
 /** Everything in the app derives from the plan, so refresh it all. */
 const refresh = () => revalidatePath("/", "layout");
@@ -24,9 +25,9 @@ export async function createFirstPaycheck(_prev: ActionResult, formData: FormDat
   const amountCents = parseCents(formData.get("amount"));
   const frequency = String(formData.get("frequency")) as (typeof FREQUENCIES)[number];
   const anchorDate = formData.get("anchorDate");
-  if (amountCents === null || amountCents <= 0) return { error: "Enter your take-home pay, like 2400.00." };
+  if (amountCents === null || amountCents <= 0 || amountCents > MAX_CENTS) return { error: "Enter your take-home pay, like 2400.00." };
   if (!(PAY_FREQUENCIES as readonly string[]).includes(frequency)) return { error: "Choose how often you get paid." };
-  if (!isISODate(anchorDate)) return { error: "Pick the date of your next payday." };
+  if (typeof anchorDate !== "string" || !isRealDate(anchorDate)) return { error: "Pick the date of your next payday." };
   const secondDayRaw = Number(formData.get("secondDay"));
   const secondDay =
     frequency === "semimonthly" && Number.isInteger(secondDayRaw) && secondDayRaw >= 1 && secondDayRaw <= 31
@@ -47,8 +48,8 @@ export async function addPayday(_prev: ActionResult, formData: FormData): Promis
   const amountCents = parseCents(formData.get("amount"));
   const date = formData.get("date");
   if (!name) return { error: "Give this payday a name, like Bonus." };
-  if (amountCents === null || amountCents <= 0) return { error: "Enter the amount, like 500.00." };
-  if (!isISODate(date)) return { error: "Pick a date." };
+  if (amountCents === null || amountCents <= 0 || amountCents > MAX_CENTS) return { error: "Enter the amount, like 500.00." };
+  if (typeof date !== "string" || !isRealDate(date)) return { error: "Pick a date." };
   const [row] = await db
     .insert(paydays)
     .values({ householdId: ctx.householdId, name: name.slice(0, 80), date, amountCents, amountOverridden: true })
@@ -60,6 +61,7 @@ export async function addPayday(_prev: ActionResult, formData: FormData): Promis
 /** Delete a one-off payday. Scheduled paydays come back on their own, so they cannot be deleted here. */
 export async function deletePayday(paydayId: string): Promise<void> {
   const ctx = await requireContext();
+  if (!UUID_RE.test(paydayId)) return;
   await db
     .delete(paydays)
     .where(and(eq(paydays.id, paydayId), eq(paydays.householdId, ctx.householdId), isNull(paydays.incomeSourceId)));
@@ -73,8 +75,9 @@ export async function updatePaydayAmount(
   formData: FormData,
 ): Promise<ActionResult> {
   const ctx = await requireContext();
+  if (!UUID_RE.test(paydayId)) return { error: "That payday no longer exists." };
   const amountCents = parseCents(formData.get("amount"));
-  if (amountCents === null || amountCents < 0) return { error: "Enter the amount you were paid, like 2400.00." };
+  if (amountCents === null || amountCents < 0 || amountCents > MAX_CENTS) return { error: "Enter the amount you were paid, like 2400.00." };
   await db
     .update(paydays)
     .set({ amountCents, amountOverridden: true })
@@ -93,6 +96,7 @@ export async function saveAllocations(
   formData: FormData,
 ): Promise<ActionResult> {
   const ctx = await requireContext();
+  if (!UUID_RE.test(paydayId)) return { error: "That payday no longer exists." };
   const [payday] = await db
     .select({ id: paydays.id })
     .from(paydays)
@@ -109,7 +113,7 @@ export async function saveAllocations(
     if (raw === null) continue; // field not on the form: leave as is
     const text = String(raw).trim();
     const cents = text === "" ? 0 : parseCents(text);
-    if (cents === null || cents < 0) return { error: `The amount for ${cat.name} is not a valid dollar amount.` };
+    if (cents === null || cents < 0 || cents > MAX_CENTS) return { error: `The amount for ${cat.name} is not a valid dollar amount.` };
     values.push({ categoryId: cat.id, amountCents: cents });
   }
 
@@ -137,6 +141,8 @@ export async function saveAllocations(
 /** Mark one due date of a bill paid, unpaid ("due") or skipped. Usable as `action={fn.bind(null, id, "paid")}`. */
 export async function setOccurrenceStatus(occurrenceId: string, status: "due" | "paid" | "skipped"): Promise<void> {
   const ctx = await requireContext();
+  // The browser sends both values, so the type alone does not guarantee them.
+  if (!UUID_RE.test(occurrenceId) || !["due", "paid", "skipped"].includes(status)) return;
   await db.transaction(async (tx) => {
     await tx
       .update(billOccurrences)
@@ -154,8 +160,9 @@ export async function updateOccurrenceAmount(
   formData: FormData,
 ): Promise<ActionResult> {
   const ctx = await requireContext();
+  if (!UUID_RE.test(occurrenceId)) return { error: "That bill no longer exists." };
   const amountCents = parseCents(formData.get("amount"));
-  if (amountCents === null || amountCents < 0) return { error: "Enter an amount, like 84.12." };
+  if (amountCents === null || amountCents < 0 || amountCents > MAX_CENTS) return { error: "Enter an amount, like 84.12." };
   await db.transaction(async (tx) => {
     await tx
       .update(billOccurrences)
@@ -170,9 +177,11 @@ export async function updateOccurrenceAmount(
 /** Pay a bill from a different payday. Field `paydayId`; "auto" returns it to the default payday. */
 export async function moveOccurrence(occurrenceId: string, formData: FormData): Promise<void> {
   const ctx = await requireContext();
+  if (!UUID_RE.test(occurrenceId)) return;
   const target = String(formData.get("paydayId") ?? "auto");
   let paydayId: string | null = null;
   if (target !== "auto") {
+    if (!UUID_RE.test(target)) return;
     const [payday] = await db
       .select({ id: paydays.id })
       .from(paydays)

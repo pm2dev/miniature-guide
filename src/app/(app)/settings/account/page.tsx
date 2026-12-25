@@ -27,8 +27,8 @@ export default async function AccountPage() {
           <Field label="Current password">
             <Input name="currentPassword" type="password" autoComplete="current-password" required />
           </Field>
-          <Field label="New password" hint="At least 8 characters.">
-            <Input name="newPassword" type="password" autoComplete="new-password" minLength={8} maxLength={200} required />
+          <Field label="New password" hint="At least 8 characters. Changing it signs out your other devices.">
+            <Input name="newPassword" type="password" autoComplete="new-password" minLength={8} required />
           </Field>
           <SubmitButton className="w-full sm:w-auto" pendingText="Saving…">
             Change password
