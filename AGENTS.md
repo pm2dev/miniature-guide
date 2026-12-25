@@ -22,6 +22,7 @@ Payday is a payday-based budgeting app: each paycheck gets a plan showing the bi
 
 - **Stack:** Next.js App Router (server components and server actions, no API layer), Drizzle ORM on Postgres, Tailwind v4. `cacheComponents` is off; every page renders per request.
 - **Tenancy:** every page and server action starts with `const ctx = await requireContext()` (`src/lib/auth.ts`). Every query and mutation filters by `ctx.householdId`, including when looking up a row by id. Never trust an id from the client without that filter.
+- **Admins** run the app, listed in `ADMIN_EMAILS`. Everything under `/admin` starts with `requireAdmin()` instead. An admin still sees only their own household's money.
 - **Money** is integer cents. Parse typed input with `parseCents`, display with `formatCents` or `<Money>` (`src/lib/money.ts`). No floats.
 - **Dates** are `"YYYY-MM-DD"` strings. Use `src/lib/dates.ts`; "today" is `ctx.today` (household timezone). Never `new Date(str)` for a calendar date.
 - **Schedules:** `occurrencesBetween` in `src/lib/schedule.ts` expands a bill or paycheck schedule. Concrete rows (`paydays`, `bill_occurrences`) are materialised by `syncSchedule` in `src/lib/plan.ts`. After editing a bill call `resyncBill`; after editing an income source call `resyncIncomeSource`.

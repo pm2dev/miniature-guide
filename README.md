@@ -23,7 +23,12 @@ npm run dev
 
 ## Deploy on Railway
 
-One service built from this repo plus a Postgres database. Set `DATABASE_URL=${{Postgres.DATABASE_URL}}` on the service. `npm start` applies migrations, then serves. Set `SIGNUP_CODE` to require a code at sign-up.
+One service built from this repo plus a Postgres database. Set `DATABASE_URL=${{Postgres.DATABASE_URL}}` on the service. `npm start` applies migrations, then serves. 
+
+People need a code to sign up once `ADMIN_EMAILS` or `SIGNUP_CODE` is set:
+
+- `ADMIN_EMAILS`: comma-separated emails of the people who get the Admin screen (`/admin`), where they create invite codes and choose how many people can use each one. Emails are not verified, so create the admin's account before adding its email here.
+- `SIGNUP_CODE`: one shared code with no limit. Use it to create the first account, then remove it.
 
 ## Checks
 

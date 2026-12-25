@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
@@ -51,8 +51,18 @@ export interface AppContext {
   householdId: string;
   household: { id: string; name: string; timezone: string };
   role: "owner" | "member";
+  /** Runs the app itself, as opposed to owning a household. */
+  isAdmin: boolean;
   /** Today's date in the household's timezone. */
   today: ISODate;
+}
+
+/** ADMIN_EMAILS is a comma-separated list. Nobody is an admin when it is not set. */
+export function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
 }
 
 /** The signed-in user and their household, or null. Cached per request. */
@@ -79,6 +89,7 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
     household: row.household,
     householdId: row.household.id,
     role: row.role,
+    isAdmin: adminEmails().includes(row.user.email),
     today: todayISO(row.household.timezone),
   };
 });
@@ -90,5 +101,12 @@ export const getContext = cache(async (): Promise<AppContext | null> => {
 export async function requireContext(): Promise<AppContext> {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
+  return ctx;
+}
+
+/** Use instead of requireContext in everything under /admin. Others see "not found". */
+export async function requireAdmin(): Promise<AppContext> {
+  const ctx = await requireContext();
+  if (!ctx.isAdmin) notFound();
   return ctx;
 }
