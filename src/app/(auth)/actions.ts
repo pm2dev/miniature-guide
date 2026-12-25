@@ -138,17 +138,19 @@ export async function login(_prev: ActionResult, formData: FormData): Promise<Ac
   if (!email || !password) return { error: "Enter your email and password." };
   const ip = await clientIp();
   const here = `login:${email}|${ip}`;
-  // The last limit slows guessing at one account from many addresses. It is high
-  // because reaching it also keeps the account's owner from signing in.
+  const account = `login-email:${email}`;
+  // The last limit slows guessing at one account from many addresses. Do not set
+  // it much lower: reaching it also keeps the account's owner from signing in.
   const allowed =
     (await allowTry(`login-ip:${ip}`, 40, 15)) &&
     (await allowTry(here, 10, 15)) &&
-    (await allowTry(`login-email:${email}`, 100, 60));
+    (await allowTry(account, 20, 60));
   if (!allowed) return { error: TOO_MANY };
   const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH).catch(() => false);
   if (!user || !ok) return { error: "That email and password do not match." };
   await clearTries(here);
+  await clearTries(account);
   await createSession(user.id);
   redirect("/");
 }
