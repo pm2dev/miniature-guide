@@ -34,7 +34,8 @@ export default async function BudgetPage() {
           sql<number>`coalesce(sum(${transactions.amountCents}) filter (where ${transactions.date} between ${startOfMonth(ctx.today)} and ${endOfMonth(ctx.today)}), 0)`.mapWith(
             Number,
           ),
-        count: sql<number>`count(*)`.mapWith(Number),
+        /** Transfers and debt payments do not need a category. */
+        count: sql<number>`count(*) filter (where ${transactions.transferId} is null)`.mapWith(Number),
       })
       .from(transactions)
       .where(eq(transactions.householdId, ctx.householdId))

@@ -44,7 +44,7 @@ export default async function TransactionsPage({
 
   const conditions: (SQL | undefined)[] = [eq(transactions.householdId, ctx.householdId)];
   if (account) conditions.push(eq(transactions.accountId, account));
-  if (category === "none") conditions.push(isNull(transactions.categoryId));
+  if (category === "none") conditions.push(isNull(transactions.categoryId), isNull(transactions.transferId));
   else if (category) conditions.push(eq(transactions.categoryId, category));
   if (q) conditions.push(ilike(transactions.payee, `%${q.replace(/[\\%_]/g, "\\$&")}%`));
 
@@ -56,6 +56,7 @@ export default async function TransactionsPage({
         date: transactions.date,
         payee: transactions.payee,
         amountCents: transactions.amountCents,
+        transferId: transactions.transferId,
         accountName: accounts.name,
         categoryName: categories.name,
       })
@@ -161,7 +162,13 @@ export default async function TransactionsPage({
                     <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-500">
                       <span>{formatDate(t.date, { weekday: false, year: t.date.slice(0, 4) !== ctx.today.slice(0, 4) })}</span>
                       <span aria-hidden>·</span>
-                      {t.categoryName ? <span>{t.categoryName}</span> : <Badge tone="amber">Uncategorised</Badge>}
+                      {t.categoryName ? (
+                        <span>{t.categoryName}</span>
+                      ) : t.transferId ? (
+                        <Badge>Transfer</Badge>
+                      ) : (
+                        <Badge tone="amber">Uncategorised</Badge>
+                      )}
                       <span aria-hidden>·</span>
                       <span className="truncate">{t.accountName}</span>
                     </p>

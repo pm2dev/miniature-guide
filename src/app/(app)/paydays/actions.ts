@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { allocations, billOccurrences, categories, incomeSources, paydays, FREQUENCIES } from "@/db/schema";
+import { syncDebtPayment } from "@/lib/accounts";
 import { requireContext } from "@/lib/auth";
 import { isISODate } from "@/lib/dates";
 import { parseCents } from "@/lib/money";
@@ -136,10 +137,13 @@ export async function saveAllocations(
 /** Mark one due date of a bill paid, unpaid ("due") or skipped. Usable as `action={fn.bind(null, id, "paid")}`. */
 export async function setOccurrenceStatus(occurrenceId: string, status: "due" | "paid" | "skipped"): Promise<void> {
   const ctx = await requireContext();
-  await db
-    .update(billOccurrences)
-    .set({ status, paidOn: status === "paid" ? ctx.today : null })
-    .where(and(eq(billOccurrences.id, occurrenceId), eq(billOccurrences.householdId, ctx.householdId)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(billOccurrences)
+      .set({ status, paidOn: status === "paid" ? ctx.today : null })
+      .where(and(eq(billOccurrences.id, occurrenceId), eq(billOccurrences.householdId, ctx.householdId)));
+    await syncDebtPayment(tx, ctx.householdId, occurrenceId);
+  });
   refresh();
 }
 
@@ -152,10 +156,13 @@ export async function updateOccurrenceAmount(
   const ctx = await requireContext();
   const amountCents = parseCents(formData.get("amount"));
   if (amountCents === null || amountCents < 0) return { error: "Enter an amount, like 84.12." };
-  await db
-    .update(billOccurrences)
-    .set({ amountCents, amountOverridden: true })
-    .where(and(eq(billOccurrences.id, occurrenceId), eq(billOccurrences.householdId, ctx.householdId)));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(billOccurrences)
+      .set({ amountCents, amountOverridden: true })
+      .where(and(eq(billOccurrences.id, occurrenceId), eq(billOccurrences.householdId, ctx.householdId)));
+    await syncDebtPayment(tx, ctx.householdId, occurrenceId);
+  });
   refresh();
   return { ok: true };
 }

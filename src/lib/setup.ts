@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, allocations, bills, incomeSources, paydays, transactions } from "@/db/schema";
 import type { ISODate } from "./dates";
@@ -25,7 +25,12 @@ export async function getSetupSteps(householdId: string, today: ISODate): Promis
     db.select({ id: bills.id }).from(bills).where(eq(bills.householdId, householdId)).limit(1),
     db.select({ id: allocations.id }).from(allocations).where(eq(allocations.householdId, householdId)).limit(1),
     db.select({ id: accounts.id }).from(accounts).where(eq(accounts.householdId, householdId)).limit(1),
-    db.select({ id: transactions.id }).from(transactions).where(eq(transactions.householdId, householdId)).limit(1),
+    // Transfers and debt payments are not spending.
+    db
+      .select({ id: transactions.id })
+      .from(transactions)
+      .where(and(eq(transactions.householdId, householdId), isNull(transactions.transferId)))
+      .limit(1),
     db
       .select({ id: paydays.id })
       .from(paydays)
@@ -66,8 +71,8 @@ export async function getSetupSteps(householdId: string, today: ISODate): Promis
     {
       id: "account",
       title: "Add an account",
-      text: "Add your checking account or a card. Transactions need an account to belong to.",
-      href: "/settings/accounts/new",
+      text: "Add your checking account, and any cards or loans you owe on. Transactions need an account to belong to.",
+      href: "/accounts/new",
       action: "Add an account",
       done: account.length > 0,
       essential: false,

@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { BookOpen, CalendarDays, Home, ListChecks, PiggyBank, Receipt, Settings, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, Home, Landmark, ListChecks, PiggyBank, Receipt, Settings, TrendingDown, type LucideIcon } from "lucide-react";
 
-const ITEMS: { href: string; label: string; short: string; icon: LucideIcon }[] = [
+/** Items without `short` are left off the phone tab bar; Home and Settings link to them. */
+const ITEMS: { href: string; label: string; short?: string; icon: LucideIcon }[] = [
   { href: "/", label: "Home", short: "Home", icon: Home },
   { href: "/paydays", label: "Paydays", short: "Paydays", icon: CalendarDays },
   { href: "/bills", label: "Bills & subscriptions", short: "Bills", icon: ListChecks },
   { href: "/budget", label: "Spending money", short: "Spending", icon: PiggyBank },
   { href: "/transactions", label: "Transactions", short: "Activity", icon: Receipt },
+  { href: "/accounts", label: "Accounts", icon: Landmark },
+  { href: "/debt", label: "Debt payoff", icon: TrendingDown },
   { href: "/settings", label: "Settings", short: "Settings", icon: Settings },
 ];
 
@@ -73,7 +76,7 @@ export function TabBar() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto grid max-w-lg grid-cols-6">
-        {ITEMS.map(({ href, short, icon: Icon }) => {
+        {ITEMS.filter((i) => i.short).map(({ href, short, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <li key={href}>

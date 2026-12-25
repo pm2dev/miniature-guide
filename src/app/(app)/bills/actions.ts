@@ -2,11 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, bills, FREQUENCIES, type Frequency } from "@/db/schema";
 import { requireContext } from "@/lib/auth";
 import { fromUTC, isISODate, toUTC, type ISODate } from "@/lib/dates";
+import { isDebtType } from "@/lib/account-types";
 import { parseCents } from "@/lib/money";
 import { resyncBill } from "@/lib/plan";
 import type { ActionResult } from "@/components/client";
@@ -70,14 +71,22 @@ async function readBillForm(householdId: string, formData: FormData) {
   if (urlText && !url) return { error: "Enter a web address like netflix.com, or leave it blank." };
 
   const accountId = text("accountId") || null;
-  if (accountId) {
-    const [account] = UUID.test(accountId)
+  const debtAccountId = text("debtAccountId") || null;
+  const chosen = [accountId, debtAccountId].filter((id) => id !== null);
+  if (chosen.length) {
+    const found = chosen.every((id) => UUID.test(id))
       ? await db
-          .select({ id: accounts.id })
+          .select({ id: accounts.id, type: accounts.type })
           .from(accounts)
-          .where(and(eq(accounts.id, accountId), eq(accounts.householdId, householdId)))
+          .where(and(inArray(accounts.id, chosen), eq(accounts.householdId, householdId)))
       : [];
-    if (!account) return { error: "That account no longer exists. Choose a different one." };
+    if (!chosen.every((id) => found.some((a) => a.id === id))) {
+      return { error: "That account no longer exists. Choose a different one." };
+    }
+    if (accountId === debtAccountId) return { error: "A debt cannot be paid from itself. Choose a different account." };
+    if (debtAccountId && !found.some((a) => a.id === debtAccountId && isDebtType(a.type))) {
+      return { error: "Choose a credit card or loan as the debt this pays down." };
+    }
   }
 
   return {
@@ -91,6 +100,7 @@ async function readBillForm(householdId: string, formData: FormData) {
       endDate,
       autopay: formData.get("autopay") !== null,
       accountId,
+      debtAccountId,
       url,
       notes: text("notes").slice(0, 2000) || null,
     },

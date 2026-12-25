@@ -96,6 +96,29 @@ export const TOPICS: GuideTopic[] = [
     link: { href: "/transactions", label: "Go to Transactions" },
   },
   {
+    id: "accounts",
+    title: "Set up and track your accounts",
+    points: [
+      "Open Accounts from Home, then tap Add account. Add each place you keep money, and each card or loan you owe on.",
+      "Enter today's balance. Older transactions you upload later will not change it.",
+      "To move money between two accounts, tap Move money. It does not count as spending.",
+      "If a balance does not match your bank, open the account and enter the right one under Update balance.",
+    ],
+    link: { href: "/accounts", label: "Go to Accounts" },
+  },
+  {
+    id: "debt",
+    title: "Pay down debt",
+    points: [
+      "Add each card and loan with what you owe, its interest rate and its monthly payment.",
+      "Open the debt and tap Add its payment as a bill. Marking that bill paid then lowers what you owe.",
+      "For any other payment, open the debt and tap Record a payment.",
+      "In Debt payoff, choose which debt to pay first and enter anything extra you can pay each month to see your debt-free date.",
+      "Interest is not added for you. When a new statement comes, open the debt and enter what you owe under Update balance.",
+    ],
+    link: { href: "/debt", label: "Go to Debt payoff" },
+  },
+  {
     id: "income",
     title: "Handle a raise, a bonus or a second job",
     list: "facts",

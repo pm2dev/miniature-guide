@@ -11,6 +11,7 @@ import { deleteTransaction, updateTransaction } from "../actions";
 import { getChoices } from "../data";
 import { isUUID } from "../ids";
 import { TransactionForm } from "../transaction-form";
+import { TransferDetails } from "./transfer-details";
 
 export const metadata = { title: "Edit transaction" };
 
@@ -24,6 +25,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     .from(transactions)
     .where(and(eq(transactions.id, id), eq(transactions.householdId, ctx.householdId)));
   if (!txn) notFound();
+  if (txn.transferId) return <TransferDetails txn={txn} />;
 
   const inWindow = and(
     eq(billOccurrences.status, "due"),

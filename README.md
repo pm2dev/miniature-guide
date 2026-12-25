@@ -7,6 +7,7 @@ A payday-based budgeting app. Each paycheck gets a plan: the bills due before th
 - **Payday plans:** bills line up under the paycheck that pays them (the last payday on or before the due date). Move a bill to another payday, change one month's amount, mark bills paid, skip one.
 - **Bills and subscriptions:** weekly through yearly schedules, autopay flag, monthly and yearly cost totals.
 - **Spending money:** assign what is left to categories each payday and see what is still available in each.
+- **Accounts and debt:** balances across checking, savings, cash, cards and loans, transfers between them, and a debt payoff plan (smallest balance or highest interest first) with progress by month.
 - **Transactions:** manual entry and CSV upload with column matching and duplicate detection. Imports go through `src/lib/providers/ingest.ts`, the same path a bank-sync provider (Plaid stub in `src/lib/providers/plaid.ts`) will use.
 - **Get started guide:** `/guide` ticks off setup steps from the household's own data (`src/lib/setup.ts`) and explains each screen (`src/app/(app)/guide/content.ts`).
 - **Households:** invite a partner with a link; every record is scoped to a household.

@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { accounts, billOccurrences, categories, transactions } from "@/db/schema";
+import { syncDebtPayment } from "@/lib/accounts";
 import { requireContext } from "@/lib/auth";
 import { isRealDate, MAX_CENTS, MAX_IMPORT_ROWS, MAX_MEMO_LENGTH, MAX_PAYEE_LENGTH } from "@/lib/csv";
 import { parseCents } from "@/lib/money";
@@ -76,6 +77,7 @@ export async function updateTransaction(
   const mine = and(eq(transactions.id, transactionId), eq(transactions.householdId, ctx.householdId));
   const [existing] = await db.select().from(transactions).where(mine);
   if (!existing) return { error: "That transaction no longer exists." };
+  if (existing.transferId) return { error: "Transfers and debt payments cannot be edited here." };
 
   const form = await readForm(ctx.householdId, formData);
   if (!form.values) return { error: form.error };
@@ -120,6 +122,7 @@ export async function updateTransaction(
         .update(billOccurrences)
         .set({ status: "paid", paidOn: values.date })
         .where(and(eq(billOccurrences.id, billOccurrenceId), eq(billOccurrences.householdId, ctx.householdId)));
+      await syncDebtPayment(tx, ctx.householdId, billOccurrenceId);
     }
   });
   refresh();
@@ -129,9 +132,21 @@ export async function updateTransaction(
 export async function deleteTransaction(transactionId: string): Promise<void> {
   const ctx = await requireContext();
   if (isUUID(transactionId)) {
-    await db
-      .delete(transactions)
+    const [existing] = await db
+      .select()
+      .from(transactions)
       .where(and(eq(transactions.id, transactionId), eq(transactions.householdId, ctx.householdId)));
+    // A payment that follows a bill is undone by marking the bill unpaid.
+    if (existing?.transferId && existing.billOccurrenceId) redirect(`/transactions/${transactionId}`);
+    if (existing) {
+      await db.delete(transactions).where(
+        and(
+          eq(transactions.householdId, ctx.householdId),
+          // Both sides of a transfer go together.
+          existing.transferId ? eq(transactions.transferId, existing.transferId) : eq(transactions.id, transactionId),
+        ),
+      );
+    }
     refresh();
   }
   redirect("/transactions");

@@ -10,6 +10,7 @@ import { addDays, formatDate, relativeDays } from "@/lib/dates";
 import { currentPlan, getPlanWindow, nextPlan, type PaydayPlan } from "@/lib/plan";
 import { monthlyEquivalentCents } from "@/lib/schedule";
 import { getSetupSteps, HIDE_SETUP_COOKIE } from "@/lib/setup";
+import { AccountsSummary } from "@/components/accounts-summary";
 import { BillAmount, BillSummary, PaidToggle } from "@/components/bill-row";
 import { Card, CardHeader, LinkButton, Money, PageHeader } from "@/components/ui";
 import { SetupCard } from "./guide/setup-card";
@@ -160,6 +161,8 @@ export default async function HomePage() {
           </Link>
         ))}
       </div>
+
+      <AccountsSummary householdId={ctx.householdId} />
     </>
   );
 }

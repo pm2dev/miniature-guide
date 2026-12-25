@@ -11,15 +11,20 @@ export function BillForm({
   action,
   bill,
   defaultKind = "bill",
+  defaultDebt,
   today,
   accounts,
+  debts,
   submitLabel,
 }: {
   action: FormAction;
   bill?: typeof bills.$inferSelect;
   defaultKind?: "bill" | "subscription";
+  /** When adding the payment for a debt: fills in the name, amount and link. */
+  defaultDebt?: { id: string; name: string; monthlyPaymentCents: number | null };
   today: ISODate;
   accounts: { id: string; name: string }[];
+  debts: { id: string; name: string }[];
   submitLabel: string;
 }) {
   return (
@@ -27,7 +32,7 @@ export function BillForm({
       <KeepValues>
         <ActionForm action={action} className="space-y-4">
           <Field label="Name">
-            <Input name="name" defaultValue={bill?.name} placeholder="Rent, Netflix, car insurance" maxLength={80} required />
+            <Input name="name" defaultValue={bill?.name ?? (defaultDebt ? `${defaultDebt.name} payment` : undefined)} placeholder="Rent, Netflix, car insurance" maxLength={80} required />
           </Field>
           <Field label="Type">
             <Select name="kind" defaultValue={bill?.kind ?? defaultKind}>
@@ -36,7 +41,17 @@ export function BillForm({
             </Select>
           </Field>
           <Field label="Amount" hint="If it changes from month to month, enter a typical amount.">
-            <MoneyInput name="amount" defaultValue={bill ? centsToInput(bill.amountCents) : undefined} required />
+            <MoneyInput
+              name="amount"
+              defaultValue={
+                bill
+                  ? centsToInput(bill.amountCents)
+                  : defaultDebt?.monthlyPaymentCents
+                    ? centsToInput(defaultDebt.monthlyPaymentCents)
+                    : undefined
+              }
+              required
+            />
           </Field>
           <Field label="How often">
             <Select name="frequency" defaultValue={bill?.frequency ?? "monthly"}>
@@ -69,6 +84,21 @@ export function BillForm({
               <Select name="accountId" defaultValue={bill?.accountId ?? ""}>
                 <option value="">No account chosen</option>
                 {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
+          {debts.length ? (
+            <Field
+              label="Pays down a debt (optional)"
+              hint="Marking this bill paid lowers what you owe. Leave it off for a card whose transactions you upload, since its payments come in with the file."
+            >
+              <Select name="debtAccountId" defaultValue={bill?.debtAccountId ?? defaultDebt?.id ?? ""}>
+                <option value="">Not a debt payment</option>
+                {debts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
                   </option>
