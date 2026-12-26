@@ -4,8 +4,10 @@ import { requireContext } from "@/lib/auth";
 import {
   breakDown,
   BREAKDOWNS,
+  capSlices,
   flowTotals,
   foldSlices,
+  MORE,
   periodEnd,
   periodLabel,
   PERIODS,
@@ -26,6 +28,8 @@ export const metadata = { title: "Cash flow" };
 const PERIOD_LABELS: Record<Period, string> = { month: "Month", quarter: "Quarter", year: "Year" };
 /** How many periods the bar chart shows. */
 const BAR_COUNT: Record<Period, number> = { month: 12, quarter: 8, year: 5 };
+/** The longest list of payees or categories to show. */
+const MAX_ROWS = 100;
 const BREAKDOWN_LABELS: Record<Breakdown, string> = { category: "Category", group: "Group", payee: "Payee" };
 
 /** Where the money came from and went, as ribbons sized by amount. */
@@ -133,7 +137,7 @@ function FlowDiagram({
 }
 
 function SliceList({
-  slices,
+  slices: all,
   tone,
   hrefFor,
   showIcons,
@@ -143,12 +147,13 @@ function SliceList({
   hrefFor: (s: FlowSlice) => string | null;
   showIcons: boolean;
 }) {
-  const total = slices.reduce((n, s) => n + Math.max(0, s.cents), 0);
-  const biggest = Math.max(1, ...slices.map((s) => s.cents));
+  const slices = capSlices(all, MAX_ROWS);
+  const total = all.reduce((n, s) => n + Math.max(0, s.cents), 0);
+  const biggest = slices.reduce((n, s) => Math.max(n, s.cents), 1);
   return (
     <ul className="divide-y divide-slate-100">
       {slices.map((s) => {
-        const href = hrefFor(s);
+        const href = s.key === MORE ? null : hrefFor(s);
         const body = (
           <>
             {showIcons ? <IconTile icon={s.categoryId === "none" ? "❔" : iconFor(s.name, s.icon)} /> : null}
@@ -207,7 +212,10 @@ export default async function CashFlowPage({
   const oldestRecent = periodStart(current, period, 1 - count);
   const lastBar = start < oldestRecent ? start : current;
   const starts = Array.from({ length: count }, (_, i) => periodStart(lastBar, period, i - count + 1));
-  const all = await getFlowTransactions(ctx.householdId, starts[0], periodEnd(lastBar, period));
+  const [all, chosen] = await Promise.all([
+    getFlowTransactions(ctx.householdId, starts[0], periodEnd(lastBar, period)),
+    getFlowTransactions(ctx.householdId, start, end, { payees: true }),
+  ]);
 
   const href = (next: { period?: Period; at?: string; by?: Breakdown }) => {
     const q = new URLSearchParams();
@@ -221,7 +229,6 @@ export default async function CashFlowPage({
     return q.size ? `/cash-flow?${q}` : "/cash-flow";
   };
 
-  const chosen = all.filter((t) => t.date >= start && t.date <= end);
   const totals = flowTotals(chosen);
   const income = breakDown(chosen, "income", "payee");
   const expenses = breakDown(chosen, "expense", by);

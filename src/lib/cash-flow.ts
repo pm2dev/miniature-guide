@@ -8,7 +8,7 @@ export interface FlowTransaction {
   amountCents: number;
   payee: string;
   accountType: AccountType;
-  transferId: string | null;
+  isTransfer: boolean;
   /** The bill it paid, if it was matched to one. */
   billName: string | null;
   /** The kind of debt that bill pays down, if any. */
@@ -27,7 +27,7 @@ export interface FlowTransaction {
  * - Money in with a category is a refund, so it lowers spending.
  */
 export function classify(t: FlowTransaction): "income" | "expense" | null {
-  if (t.transferId || t.amountCents === 0 || t.billDebtType === "credit") return null;
+  if (t.isTransfer || t.amountCents === 0 || t.billDebtType === "credit") return null;
   if (t.amountCents < 0 || t.categoryId) return "expense";
   return isDebtType(t.accountType) || t.billName ? null : "income";
 }
@@ -103,6 +103,25 @@ export function foldSlices(slices: FlowSlice[], max: number): FlowSlice[] {
   return [
     ...positive.slice(0, max - 1),
     { key: "rest", name: "Everything else", icon: null, categoryId: null, cents: rest.reduce((n, s) => n + s.cents, 0) },
+  ];
+}
+
+/** The key of the slice capSlices adds. Payees are trimmed, so none can start with a space. */
+export const MORE = " more";
+
+/** The first `max` slices, and one more that adds up whatever is left. */
+export function capSlices(slices: FlowSlice[], max: number): FlowSlice[] {
+  if (slices.length <= max) return slices;
+  const rest = slices.slice(max);
+  return [
+    ...slices.slice(0, max),
+    {
+      key: MORE,
+      name: `${rest.length.toLocaleString("en-US")} more`,
+      icon: null,
+      categoryId: null,
+      cents: rest.reduce((n, s) => n + s.cents, 0),
+    },
   ];
 }
 
