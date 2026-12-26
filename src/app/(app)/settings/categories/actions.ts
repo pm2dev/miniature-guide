@@ -6,6 +6,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { categories } from "@/db/schema";
 import { requireContext } from "@/lib/auth";
+import { parseIcon } from "@/lib/category-icon";
 import { parseCents } from "@/lib/money";
 import type { ActionResult } from "@/components/client";
 import { MAX_CENTS, UUID_RE } from "../shared";
@@ -15,11 +16,13 @@ function readForm(formData: FormData) {
   const groupName = String(formData.get("groupName") ?? "").trim().slice(0, 60) || "Everyday";
   const usualText = String(formData.get("usual") ?? "").trim();
   const defaultPerPaydayCents = usualText ? parseCents(usualText) : 0;
+  const icon = parseIcon(formData.get("icon"));
   if (!name) return { error: "Give this category a name, like Groceries." };
+  if (icon === undefined) return { error: "Use one emoji for the icon, like 🛒, or leave it blank." };
   if (defaultPerPaydayCents === null || defaultPerPaydayCents < 0 || defaultPerPaydayCents > MAX_CENTS) {
     return { error: "Enter the usual amount, like 150.00, or leave it blank." };
   }
-  return { values: { name, groupName, defaultPerPaydayCents } };
+  return { values: { name, icon, groupName, defaultPerPaydayCents } };
 }
 
 const owned = (householdId: string, id: string) =>

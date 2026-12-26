@@ -30,7 +30,7 @@ function PaydayCard({ plan, today, current }: { plan: PaydayPlan; today: string;
               <p
                 className={clsx(
                   "tabular text-lg font-bold",
-                  plan.leftCents < 0 ? "text-red-600" : plan.leftCents === 0 ? "text-brand-700" : "text-slate-900",
+                  plan.leftCents < 0 ? "text-red-600" : plan.leftCents === 0 ? "text-good-700" : "text-slate-900",
                 )}
               >
                 <Money cents={Math.abs(plan.leftCents)} />

@@ -36,7 +36,7 @@ export default async function GuidePage() {
               <span
                 className={clsx(
                   "grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                  s.done ? "bg-brand-600 text-white" : "bg-white text-slate-700 ring-2 ring-slate-300 ring-inset",
+                  s.done ? "bg-good-600 text-white" : "bg-white text-slate-700 ring-2 ring-slate-300 ring-inset",
                 )}
               >
                 {s.done ? <Check className="size-4" strokeWidth={3} role="img" aria-label="Done" /> : i + 1}

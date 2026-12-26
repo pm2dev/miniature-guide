@@ -3,7 +3,7 @@ import { SubmitButton } from "@/components/client";
 import { Card, LinkButton } from "@/components/ui";
 import { hideSetupCard } from "./actions";
 
-/** The next get-started step, shown on Home until the essential steps are done. */
+/** The next get-started step, shown on the dashboard until the essential steps are done. */
 export function SetupCard({ steps }: { steps: SetupStep[] }) {
   const essential = steps.filter((s) => s.essential);
   const next = essential.find((s) => !s.done);

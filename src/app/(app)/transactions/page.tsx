@@ -1,25 +1,24 @@
 import Link from "next/link";
-import { and, desc, eq, ilike, isNull, type SQL } from "drizzle-orm";
-import { db } from "@/db";
-import { accounts, categories, transactions } from "@/db/schema";
+import { eq, gte, ilike, isNull, lte, type SQL } from "drizzle-orm";
+import { transactions } from "@/db/schema";
+import { isRealDate } from "@/lib/csv";
 import { requireContext } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
+import { TransactionRow } from "@/components/transaction-row";
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
   Input,
   LinkButton,
-  Money,
   PageHeader,
-  Rows,
   Select,
 } from "@/components/ui";
 import { CategoryOptions } from "./category-options";
 import { getChoices } from "./data";
 import { isUUID } from "./ids";
 import { NoAccounts } from "./no-accounts";
+import { listTransactions } from "./rows";
 
 export const metadata = { title: "Transactions" };
 
@@ -40,9 +39,13 @@ export default async function TransactionsPage({
   const category = one("category") === "none" || isUUID(one("category")) ? one("category") : "";
   const q = one("q").trim().slice(0, 100);
   const page = Math.min(10_000, Math.max(1, Math.floor(Number(one("page"))) || 1));
-  const filtered = Boolean(account || category || q);
+  const from = isRealDate(one("from")) ? one("from") : "";
+  const to = isRealDate(one("to")) ? one("to") : "";
+  const filtered = Boolean(account || category || q || from || to);
 
-  const conditions: (SQL | undefined)[] = [eq(transactions.householdId, ctx.householdId)];
+  const conditions: SQL[] = [];
+  if (from) conditions.push(gte(transactions.date, from));
+  if (to) conditions.push(lte(transactions.date, to));
   if (account) conditions.push(eq(transactions.accountId, account));
   if (category === "none") conditions.push(isNull(transactions.categoryId), isNull(transactions.transferId));
   else if (category) conditions.push(eq(transactions.categoryId, category));
@@ -50,33 +53,21 @@ export default async function TransactionsPage({
 
   const [choices, found] = await Promise.all([
     getChoices(ctx.householdId),
-    db
-      .select({
-        id: transactions.id,
-        date: transactions.date,
-        payee: transactions.payee,
-        amountCents: transactions.amountCents,
-        transferId: transactions.transferId,
-        accountName: accounts.name,
-        categoryName: categories.name,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .leftJoin(categories, eq(categories.id, transactions.categoryId))
-      .where(and(...conditions))
-      .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
-      // One extra row tells us whether there is an older page.
-      .limit(PAGE_SIZE + 1)
-      .offset((page - 1) * PAGE_SIZE),
+    // One extra row tells us whether there is an older page.
+    listTransactions(ctx.householdId, conditions, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE),
   ]);
   const rows = found.slice(0, PAGE_SIZE);
   const hasOlder = found.length > PAGE_SIZE;
+  const days = [...new Set(rows.map((t) => t.date))].map((date) => ({ date, items: rows.filter((t) => t.date === date) }));
+  const day = (d: string) => formatDate(d, { year: d.slice(0, 4) !== ctx.today.slice(0, 4) });
 
   const pageHref = (n: number) => {
     const search = new URLSearchParams();
     if (account) search.set("account", account);
     if (category) search.set("category", category);
     if (q) search.set("q", q);
+    if (from) search.set("from", from);
+    if (to) search.set("to", to);
     if (n > 1) search.set("page", String(n));
     const text = search.toString();
     return text ? `/transactions?${text}` : "/transactions";
@@ -94,6 +85,7 @@ export default async function TransactionsPage({
   return (
     <>
       <PageHeader
+        wide
         title="Transactions"
         action={
           <>
@@ -106,11 +98,14 @@ export default async function TransactionsPage({
       />
 
       <form
-        key={`${account}|${category}|${q}`}
+        key={`${account}|${category}|${q}|${from}|${to}`}
         action="/transactions"
         method="get"
-        className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
+        className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-[1.5fr_1fr_1fr_auto]"
       >
+        {/* Dates come from links on Cash flow; keep them when the other filters change. */}
+        {from ? <input type="hidden" name="from" value={from} /> : null}
+        {to ? <input type="hidden" name="to" value={to} /> : null}
         <Input
           name="q"
           type="search"
@@ -137,9 +132,16 @@ export default async function TransactionsPage({
         </Button>
       </form>
       {filtered ? (
-        <Link href="/transactions" className="mb-3 inline-flex min-h-11 items-center text-sm font-medium text-brand-700">
-          Clear filters
-        </Link>
+        <p className="mb-3 flex min-h-11 flex-wrap items-center gap-x-3 text-sm text-slate-600">
+          {from || to ? (
+            <span>
+              {from && to ? `${day(from)} to ${day(to)}` : from ? `Since ${day(from)}` : `Through ${day(to)}`}
+            </span>
+          ) : null}
+          <Link href="/transactions" className="inline-flex min-h-11 items-center font-medium text-brand-700">
+            Clear filters
+          </Link>
+        </p>
       ) : null}
 
       {rows.length === 0 ? (
@@ -150,34 +152,18 @@ export default async function TransactionsPage({
         </EmptyState>
       ) : (
         <Card className="overflow-hidden">
-          <Rows>
-            {rows.map((t) => (
-              <li key={t.id}>
-                <Link
-                  href={`/transactions/${t.id}`}
-                  className="flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-slate-50 sm:px-5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-slate-900">{t.payee}</p>
-                    <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-500">
-                      <span>{formatDate(t.date, { weekday: false, year: t.date.slice(0, 4) !== ctx.today.slice(0, 4) })}</span>
-                      <span aria-hidden>·</span>
-                      {t.categoryName ? (
-                        <span>{t.categoryName}</span>
-                      ) : t.transferId ? (
-                        <Badge>Transfer</Badge>
-                      ) : (
-                        <Badge tone="amber">Uncategorised</Badge>
-                      )}
-                      <span aria-hidden>·</span>
-                      <span className="truncate">{t.accountName}</span>
-                    </p>
-                  </div>
-                  <Money cents={t.amountCents} signed className="shrink-0 font-semibold" />
-                </Link>
-              </li>
-            ))}
-          </Rows>
+          {days.map(({ date, items }) => (
+            <section key={date}>
+              <h2 className="border-y border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600 sm:px-5">
+                {day(date)}
+              </h2>
+              <ul className="divide-y divide-slate-100">
+                {items.map((t) => (
+                  <TransactionRow key={t.id} t={t} detail={t.accountName} />
+                ))}
+              </ul>
+            </section>
+          ))}
         </Card>
       )}
 

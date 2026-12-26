@@ -20,7 +20,7 @@ export function PaidToggle({ bill }: { bill: Pick<PlanBill, "id" | "status" | "n
         <span
           className={clsx(
             "grid size-7 place-items-center rounded-full ring-2 ring-inset transition-colors",
-            paid ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-transparent ring-slate-300",
+            paid ? "bg-good-600 text-white ring-good-600" : "bg-white text-transparent ring-slate-300",
           )}
         >
           <Check className="size-4" strokeWidth={3} aria-hidden />

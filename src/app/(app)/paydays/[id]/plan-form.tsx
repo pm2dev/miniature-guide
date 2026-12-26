@@ -123,7 +123,7 @@ export function PlanForm({
           <p
             className={clsx(
               "tabular text-xl font-bold",
-              left < 0 ? "text-red-600" : left === 0 ? "text-brand-700" : "text-slate-900",
+              left < 0 ? "text-red-600" : left === 0 ? "text-good-700" : "text-slate-900",
             )}
           >
             {formatCents(Math.abs(left))}

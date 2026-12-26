@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireContext } from "@/lib/auth";
 import { HIDE_SETUP_COOKIE } from "@/lib/setup";
 
-/** Hides the get-started card on Home for this browser. The guide itself stays available. */
+/** Hides the get-started card on the dashboard for this browser. The guide itself stays available. */
 export async function hideSetupCard(): Promise<void> {
   await requireContext();
   (await cookies()).set(HIDE_SETUP_COOKIE, "1", {

@@ -1,10 +1,11 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, balanceChecks, billOccurrences, bills, transactions } from "@/db/schema";
 import { isDebtType } from "./account-types";
-import { balanceAt } from "./balance";
+import { balanceAt, type BalanceTransaction } from "./balance";
 import { addDays, endOfMonth, startOfMonth, type ISODate } from "./dates";
+import { balanceSeries, rangeStart, sampleDates, sumSeries, type Range } from "./net-worth";
 import { monthlyEquivalentCents } from "./schedule";
 
 export type AccountRow = typeof accounts.$inferSelect;
@@ -51,6 +52,48 @@ export async function getAccounts(householdId: string): Promise<AccountWithBalan
     checkedOn: r.checkedOn,
     balanceCents: (r.checkedCents ?? r.account.startingBalanceCents) + r.sumCents,
   }));
+}
+
+export interface BalanceHistory {
+  dates: ISODate[];
+  /** Each account's balance on each date. Debts are negative. */
+  byAccount: Map<string, number[]>;
+  /** All of them added together. */
+  totals: number[];
+}
+
+/**
+ * How the given accounts' balances moved over a range. Goes back no further
+ * than the first thing recorded. A balance before an account's first check is
+ * worked back from its transactions.
+ */
+export async function getBalanceHistory(
+  householdId: string,
+  accountRows: AccountWithBalance[],
+  today: ISODate,
+  range: Range,
+): Promise<BalanceHistory> {
+  const ids = accountRows.map((a) => a.id);
+  if (!ids.length) return { dates: [], byAccount: new Map(), totals: [] };
+  const [checks, txns] = await Promise.all([
+    db
+      .select()
+      .from(balanceChecks)
+      .where(and(eq(balanceChecks.householdId, householdId), inArray(balanceChecks.accountId, ids))),
+    getDailyTotals(householdId, ids),
+  ]);
+  const earliest = [...checks, ...txns].reduce((min, r) => (r.date < min ? r.date : min), today);
+  const dates = sampleDates(rangeStart(range, today, earliest), today);
+  const byAccount = balanceSeries(
+    accountRows.map((a) => ({
+      id: a.id,
+      startingBalanceCents: a.startingBalanceCents,
+      checks: checks.filter((c) => c.accountId === a.id),
+      transactions: txns.filter((t) => t.accountId === a.id),
+    })),
+    dates,
+  );
+  return { dates, byAccount, totals: sumSeries(byAccount.values(), dates.length) };
 }
 
 export interface Debt extends AccountWithBalance {
@@ -100,6 +143,41 @@ export async function getDebts(
 }
 
 /**
+ * Each account's transactions added up by day, for working out past balances.
+ * The database does the adding, so an account with a very long history costs no
+ * more than its number of days. Transactions typed in on the day of a balance
+ * check stay separate by when they were added, because isAfterCheck in
+ * ./balance.ts needs that. On any other day only the date matters.
+ */
+async function getDailyTotals(
+  householdId: string,
+  accountIds: string[],
+): Promise<(BalanceTransaction & { accountId: string })[]> {
+  const typedAt = sql<Date | null>`case when ${transactions.source} = 'manual' and ${balanceChecks.id} is not null then ${transactions.createdAt} end`
+    .mapWith(transactions.createdAt)
+    .as("typed_at");
+  const rows = await db
+    .select({
+      accountId: transactions.accountId,
+      date: transactions.date,
+      typedAt,
+      amountCents: sql<number>`sum(${transactions.amountCents})`.mapWith(Number),
+    })
+    .from(transactions)
+    .leftJoin(
+      balanceChecks,
+      and(eq(balanceChecks.accountId, transactions.accountId), eq(balanceChecks.date, transactions.date)),
+    )
+    .where(and(eq(transactions.householdId, householdId), inArray(transactions.accountId, accountIds)))
+    .groupBy(transactions.accountId, transactions.date, sql`typed_at`);
+  return rows.map(({ typedAt, ...r }) => ({
+    ...r,
+    source: typedAt ? "manual" : "csv",
+    createdAt: typedAt ?? new Date(0),
+  }));
+}
+
+/**
  * Total owed at the end of each month, oldest first, for up to `months` months
  * ending with the current one. Starts with the month the first debt was added.
  */
@@ -122,17 +200,10 @@ export async function getDebtHistory(
 
   const [checks, txns] = await Promise.all([
     db.select().from(balanceChecks).where(eq(balanceChecks.householdId, householdId)),
-    db
-      .select({
-        accountId: transactions.accountId,
-        date: transactions.date,
-        amountCents: transactions.amountCents,
-        source: transactions.source,
-        createdAt: transactions.createdAt,
-      })
-      .from(transactions)
-      .innerJoin(accounts, eq(accounts.id, transactions.accountId))
-      .where(and(eq(transactions.householdId, householdId), or(eq(accounts.type, "credit"), eq(accounts.type, "loan")))),
+    getDailyTotals(
+      householdId,
+      debts.map((d) => d.id),
+    ),
   ]);
   const past = ends.map((end) => ({
     month: end,

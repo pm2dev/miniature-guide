@@ -53,7 +53,7 @@ export function ActionForm({
         </p>
       ) : null}
       {state?.ok && state.message ? (
-        <p role="status" className="mb-4 rounded-xl bg-brand-50 px-3 py-2.5 text-sm font-medium text-brand-800">
+        <p role="status" className="mb-4 rounded-lg bg-good-50 px-3 py-2.5 text-sm font-medium text-good-700">
           {state.message}
         </p>
       ) : null}

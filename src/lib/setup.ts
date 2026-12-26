@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { accounts, allocations, bills, incomeSources, paydays, transactions } from "@/db/schema";
 import type { ISODate } from "./dates";
 
-/** Set when someone hides the get-started card on Home. */
+/** Set when someone hides the get-started card on the dashboard. */
 export const HIDE_SETUP_COOKIE = "payday_setup_hidden";
 
 export interface SetupStep {
