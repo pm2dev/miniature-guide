@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   breakDown,
+  capSlices,
   classify,
   cumulativeSpending,
   flowTotals,
@@ -21,7 +22,7 @@ const txn = (over: Partial<FlowTransaction>): FlowTransaction => ({
   amountCents: -1_000,
   payee: "Shop",
   accountType: "checking",
-  transferId: null,
+  isTransfer: false,
   billName: null,
   billDebtType: null,
   categoryId: null,
@@ -34,7 +35,7 @@ const food = { categoryId: "c1", categoryName: "Groceries", groupName: "Everyday
 
 describe("cash flow", () => {
   it("leaves out transfers and card payments, so purchases count once", () => {
-    expect(classify(txn({ transferId: "t" }))).toBeNull();
+    expect(classify(txn({ isTransfer: true }))).toBeNull();
     expect(classify(txn({ billName: "Visa", billDebtType: "credit" }))).toBeNull();
     expect(classify(txn({ accountType: "credit", amountCents: 5_000 }))).toBeNull();
     expect(classify(txn({ accountType: "credit" }))).toBe("expense");
@@ -61,6 +62,19 @@ describe("cash flow", () => {
     expect(foldSlices(breakDown(list, "expense", "category"), 2).map((s) => [s.name, s.cents])).toEqual([
       ["Bills", 900],
       ["Everything else", 600],
+    ]);
+  });
+  it("shortens a long list without changing its total", () => {
+    const slices = breakDown(
+      ["A", "B", "C", "D"].map((payee, i) => txn({ payee, amountCents: -100 * (i + 1) })),
+      "expense",
+      "payee",
+    );
+    expect(capSlices(slices, 4)).toEqual(slices);
+    expect(capSlices(slices, 2).map((s) => [s.name, s.cents])).toEqual([
+      ["D", 400],
+      ["C", 300],
+      ["2 more", 300],
     ]);
   });
   it("adds spending up day by day, through today only", () => {
